@@ -401,6 +401,28 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
     <div id="vipAdminList"></div>
    </div>
   </div>
+ <div class="card" id="edCard" style="margin-top:24px" hidden>
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3>Sửa đề: <span id="edName"></span></h3><button class="btn alt" id="edClose">Đóng</button></div>
+  <div class="two" style="margin-top:10px">
+   <label class="small">Tên đề<input id="edTitle" style="width:100%"></label>
+   <label class="small">Loại đề<select id="edTier" style="width:100%"><option value="free">Đề thi mẫu (ai cũng làm được)</option><option value="vip">★ Đề VIP (chỉ tài khoản VIP)</option></select></label>
+   <label class="small">Mô tả<input id="edDesc" style="width:100%"></label>
+   <label class="small">Số phút<input id="edMin" type="number" min="5" max="180" style="width:100%"></label>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px">
+   <button class="btn alt" id="edPrev" aria-label="Câu trước">‹</button><select id="edSel"></select><button class="btn alt" id="edNext" aria-label="Câu sau">›</button>
+   <span class="small" id="edInfo"></span>
+  </div>
+  <p class="small" style="margin-top:8px">Công thức viết trong cặp dấu <code>$…$</code>. Hình vẽ hiện dưới dạng <code>[[HÌNH 1]]</code>: giữ nguyên để giữ hình, xóa đi nếu muốn bỏ hình.</p>
+  <div class="two" style="margin-top:8px;align-items:start">
+   <div id="edForm"></div>
+   <div><p class="small"><b>Xem trước</b> (như học sinh thấy khi xem lời giải)</p><div id="edView" class="card" style="background:var(--bg);margin-top:6px"></div></div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+   <button class="btn" id="edSave">Lưu thay đổi</button><span class="small" id="edDirty"></span>
+  </div>
+  <p class="msg" id="edMsg"></p>
+ </div>
  <div class="card" style="margin-top:24px">
   <h3>Sao lưu và nhập dữ liệu bằng Excel</h3>
   <p class="small" style="margin:6px 0 12px">Câu hỏi mẫu nằm sẵn trong app. Câu thầy cô thêm, các đề thi, loại tài khoản và tiến độ học sinh lưu trong cơ sở dữ liệu Firebase của app. Xuất file để sao lưu hoặc sửa hàng loạt trên Excel, rồi nhập lại. File xuất ra cũng là file mẫu để soạn câu mới.</p>
@@ -1225,6 +1247,68 @@ $("texSave").onclick=()=>{
  const run=async()=>{try{await acc.db.doc("vip/"+id).set(doc);m.classList.add("ok");m.textContent=`Đã lưu ${vip?"đề VIP":"đề thi mẫu"} "${title}" với ${doc.questions.length} câu. Đề đã hiện trong Thư viện đề.`}catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}};
  if(vipExams.some(v=>v.id===id))ask("Ghi đè đề cũ?",`Đã có đề mã "${id}". Lưu sẽ thay toàn bộ nội dung đề đó bằng đề trong file.`,"Ghi đè",run);else run();
 };
+/* ===== Sửa đề đã lưu ===== */
+let ed=null;
+const edFigRe=/<span class="fig">[\s\S]*?<\/svg><\/span>|<img class="fig"[^>]*>/g;
+const edMath=(s,f)=>s.replace(/\$\$[\s\S]+?\$\$|\$[^$]+\$/g,f);
+function edShow(s){s=String(s==null?"":s);return edMath(s.replace(edFigRe,m=>{ed.figs.push(m);return `[[HÌNH ${ed.figs.length}]]`}).replace(/<br\s*\/?>/g,"\n"),m=>m.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"))}
+function edBack(t){return edMath(String(t),m=>m.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")).replace(/\n/g,"<br>").replace(/\[\[HÌNH (\d+)\]\]/g,(m,k)=>ed.figs[+k-1]||"")}
+function edOpen(id){
+ const v=vipExams.find(x=>x.id===id);if(!v)return;
+ ed={id,doc:JSON.parse(JSON.stringify(v)),figs:[],i:0,dirty:false};delete ed.doc.id;
+ ed.doc.questions=Array.isArray(ed.doc.questions)?ed.doc.questions:[];ed.doc.groups=ed.doc.groups||{};
+ $("edName").textContent=v.title||id;$("edTitle").value=v.title||"";$("edDesc").value=v.desc||"";$("edMin").value=+v.minutes||90;$("edTier").value=isVip(v)?"vip":"free";
+ $("edSel").innerHTML=ed.doc.questions.map((q,i)=>`<option value="${i}">Câu ${i+1} · ${TYPES[q.type]||q.type}</option>`).join("");
+ $("edMsg").textContent="";$("edDirty").textContent="";$("edCard").hidden=false;edDraw();$("edCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function edMark(){ed.dirty=true;$("edDirty").textContent="Có thay đổi chưa lưu."}
+const edTA=(k,label,val,rows)=>`<label class="small" style="display:block;margin-top:8px">${label}<textarea data-f="${k}" rows="${rows||3}" style="width:100%;min-height:0;font:inherit;font-size:15px">${esc(edShow(val))}</textarea></label>`;
+const edSelHTML=(k,opts,val)=>`<select data-f="${k}">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?"selected":""}>${l}</option>`).join("")}</select>`;
+function edDraw(){
+ ed.figs=[];const q=ed.doc.questions[ed.i];if(!q){$("edForm").innerHTML="<p>Đề chưa có câu nào.</p>";return}
+ $("edSel").value=ed.i;$("edInfo").textContent=`${ed.i+1}/${ed.doc.questions.length}`;
+ let h=`<label class="small">Chủ đề ${edSelHTML("topic",TOPICS.map(t=>[t,t]),q.topic)}</label>`;
+ if(q.group)h+=edTA("group",`Dữ kiện chung (dùng cho cả nhóm câu)`,ed.doc.groups[q.group],4);
+ h+=edTA("stem","Đề bài",q.stem,4);
+ if(q.type==="ds")q.items.forEach((s,i)=>{h+=edTA("items."+i,`Ý ${"abcd"[i]})`,s,2)+`<label class="small">Đáp án ý ${"abcd"[i]}) ${edSelHTML("key."+i,[[1,"Đúng"],[0,"Sai"]],q.key[i])}</label>`});
+ if(q.type==="tn"){q.options.forEach((s,i)=>{h+=edTA("options."+i,`Phương án ${LET[i]}`,s,2)});h+=`<label class="small" style="display:block;margin-top:8px">Đáp án đúng ${edSelHTML("key",[0,1,2,3].map(i=>[i,LET[i]]),q.key)}</label>`}
+ if(q.type==="ghep"){q.items.forEach((s,i)=>{h+=edTA("items."+i,`Ý ${i+1} (cột trái)`,s,2)});q.options.forEach((s,i)=>{h+=edTA("options."+i,`Phương án ${LET[i]} (cột phải)`,s,2)});
+  h+=`<p class="small" style="margin-top:8px">Đáp án ghép: `+q.key.map((k,i)=>`ý ${i+1} → ${edSelHTML("key."+i,[0,1,2,3,4,5].map(j=>[j,LET[j]]),k)}`).join(" ")+`</p>`}
+ if(q.type==="tl")h+=`<label class="small" style="display:block;margin-top:8px">Đáp số (dùng dấu phẩy hoặc dấu chấm)<input data-f="key" value="${esc(fmtNum(q.key))}" inputmode="decimal"></label>`;
+ h+=edTA("sol","Lời giải",q.sol,4);
+ $("edForm").innerHTML=h;edPreview();
+}
+function edPreview(){const q=ed.doc.questions[ed.i],box=$("edView");if(!q)return;
+ try{const g=q.group?ed.doc.groups[q.group]:"";const c=Object.assign({},q);delete c.group;const er=validQ(c);
+  box.innerHTML=(g?`<div class="gstem">${g}</div>`:"")+(er?`<div class="stem">${c.stem}</div><p class="badt">${esc(er)}</p>`:qHTML(c,c.type==="tl"?fmtNum(c.key):c.key,{label:"Câu "+(ed.i+1),reveal:true}));math(box)}catch(e){box.textContent="Chưa xem trước được câu này."}}
+$("edForm").addEventListener("input",e=>{const el=e.target.closest("[data-f]");if(!el||!ed)return;const q=ed.doc.questions[ed.i],f=el.dataset.f,[k,i]=f.split(".");
+ if(k==="group")ed.doc.groups[q.group]=edBack(el.value);
+ else if(k==="stem"||k==="sol")q[k]=edBack(el.value);
+ else if(k==="items"||k==="options")q[k][+i]=edBack(el.value);
+ else if(k==="topic")q.topic=el.value;
+ else if(k==="key"){if(q.type==="tl"){const n=parseFloat(String(el.value).replace(",","."));if(isFinite(n))q.key=n}else if(i!=null)q.key[+i]=+el.value;else q.key=+el.value}
+ edMark();clearTimeout(ed.t);ed.t=setTimeout(edPreview,300)});
+$("edForm").addEventListener("change",e=>{if(e.target.tagName==="SELECT")e.target.dispatchEvent(new Event("input",{bubbles:true}))});
+["edTitle","edDesc","edMin","edTier"].forEach(id=>$(id).addEventListener("input",()=>ed&&edMark()));
+$("edTier").addEventListener("change",()=>ed&&edMark());
+$("edSel").onchange=()=>{ed.i=+$("edSel").value;edDraw()};
+$("edPrev").onclick=()=>{if(ed&&ed.i>0){ed.i--;edDraw()}};
+$("edNext").onclick=()=>{if(ed&&ed.i<ed.doc.questions.length-1){ed.i++;edDraw()}};
+$("edClose").onclick=()=>{const close=()=>{ed=null;$("edCard").hidden=true};if(ed&&ed.dirty)ask("Đóng mà không lưu?","Các thay đổi chưa lưu sẽ mất.","Đóng",close);else close()};
+$("edSave").onclick=async()=>{
+ const m=$("edMsg");m.className="msg";if(!ed||!acc.db||!acc.admin){m.classList.add("bad");m.textContent="Chỉ tài khoản Quản trị mới lưu được.";return}
+ const bad=ed.doc.questions.map((q,i)=>[i,validQ(q)]).filter(x=>x[1]);
+ if(bad.length){m.classList.add("bad");m.textContent=`Câu ${bad[0][0]+1} chưa hợp lệ: ${bad[0][1]}.`;return}
+ const doc=Object.assign({},ed.doc,{title:$("edTitle").value.trim()||ed.id,desc:$("edDesc").value.trim(),minutes:Math.max(5,Math.min(180,+$("edMin").value||90)),tier:$("edTier").value,at:Date.now()});
+ const kb=Math.round(new Blob([JSON.stringify(doc)]).size/1024);if(kb>950){m.classList.add("bad");m.textContent=`Đề quá lớn (${kb} KB).`;return}
+ try{await acc.db.doc("vip/"+ed.id).set(doc);ed.doc=doc;ed.dirty=false;$("edDirty").textContent="";$("edName").textContent=doc.title;m.classList.add("ok");m.textContent=`Đã lưu. Đề đang ở mục ${doc.tier==="vip"?"★ Đề thi VIP":"Đề thi mẫu"}.`}
+ catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}
+};
+$("vipAdminList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-vedit]");if(b){const go2=()=>edOpen(b.dataset.vedit);if(ed&&ed.dirty)ask("Mở đề khác?","Các thay đổi chưa lưu của đề đang sửa sẽ mất.","Mở",go2);else go2();return}
+ const t=e.target.closest("[data-vtier]");if(t&&acc.db&&acc.admin){const v=vipExams.find(x=>x.id===t.dataset.vtier);if(!v)return;const to=isVip(v)?"free":"vip";
+  t.disabled=true;try{await acc.db.doc("vip/"+v.id).set({tier:to,at:Date.now()},{merge:true})}catch(err){t.textContent="Lỗi, thử lại"}t.disabled=false}
+});
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
@@ -1308,7 +1392,7 @@ async function drawAdmin(){
  const lm=$("bMigrate");lm.hidden=!localExtra.questions.length;lm.textContent=`Chuyển ${localExtra.questions.length} câu đang lưu trên trình duyệt này lên app`;
  const va=$("vipAdminList");va.innerHTML=vipExams.length?"":`<p class="small" style="margin-top:8px">Chưa có đề VIP.</p>`;
  vipExams.forEach(v=>{const d=document.createElement("div");d.className="urow";const s=document.createElement("span");s.innerHTML=(isVip(v)?`<span class="badge vip">★ VIP</span> `:`<span class="badge free">ĐỀ MẪU</span> `)+esc(`${v.title||v.id} · ${(v.questions||[]).length} câu`);d.appendChild(s);
-  const b=document.createElement("button");b.className="btn alt";b.textContent="Xóa đề";b.dataset.vdel=v.id;d.appendChild(b);va.appendChild(d)});
+  const g=document.createElement("span");g.style.cssText="display:flex;gap:8px;flex-wrap:wrap";g.innerHTML=`<button class="btn" data-vedit="${esc(v.id)}">Sửa</button><button class="btn alt" data-vtier="${esc(v.id)}">${isVip(v)?"Chuyển sang Đề mẫu":"Chuyển sang ★ VIP"}</button><button class="btn alt" data-vdel="${esc(v.id)}">Xóa đề</button>`;d.appendChild(g);va.appendChild(d)});
  if(!$("vipImp").value)$("vipImp").placeholder=JSON.stringify({id:"de-vip-02",title:"Đề VIP 02",desc:"Mô tả ngắn",minutes:45,groups:{},questions:SAMPLE.questions.slice(0,2)},null,1);
 }
 let uqT=null;
