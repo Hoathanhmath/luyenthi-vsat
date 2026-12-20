@@ -985,7 +985,7 @@ const TX={
    if(c==="\\"){if(!m&&!d&&!env&&sep==="\\\\"&&s[i+1]==="\\"){out.push(s.slice(last,i));i++;last=i+1;continue}
     if(s.startsWith("\\begin{",i))env++;else if(s.startsWith("\\end{",i))env--;i++;continue}
    if(c==="$"){m=!m;continue}
-   if(c==="{")d++;else if(c==="}")d--;
+   if(c==="{")d++;else if(c==="}"){if(d>0)d--}
    else if(!m&&!d&&!env&&sep==="&"&&c==="&"){out.push(s.slice(last,i));last=i+1}}
   out.push(s.slice(last));return out},
  cmd(s,name,fn,n){n=n||1;const re="\\"+name;let i=0;
@@ -1078,7 +1078,8 @@ function parseTexExam(src,ansSrc){
  applyAnswers(exam,ansSrc?TX.body(ansSrc):B,warn,!!ansSrc);
  // chủ đề
  const topicMap={};const AB=ansSrc?TX.body(ansSrc):B;
- const mt=AB.match(/Mạch kiến thức[\s\S]*?\\end\{tabular/);
+ const mi=AB.indexOf("Mạch kiến thức"),mb=mi<0?-1:AB.lastIndexOf("\\begin{tabular}",mi);let mt=null;
+ if(mb>=0){const sp=TX.arg(AB,mb+15),me=AB.indexOf("\\end{tabular}",mi);if(sp&&me>0)mt=[AB.slice(sp[1],me)]}
  if(mt)TX.split(mt[0],"\\\\").forEach(r=>{const c=TX.split(r.replace(/\\hline/g,""),"&");if(c.length<2)return;const names=TX.topicNames(c[0]);if(!names.length)return;(c[1].match(/\d+/g)||[]).forEach(n=>topicMap[+n]=names)});
  exam.questions.forEach(q=>{const txt=[q._raw,q.sol||""].join(" ");q.topic=TX.topicOf(txt,topicMap[q.n]&&topicMap[q.n].length?topicMap[q.n]:null);delete q._raw});
  return {exam,warn,figs:TX.figs.slice(),imgs:TX.imgs.slice(),pre:TX.pre};
