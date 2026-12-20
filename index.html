@@ -568,6 +568,7 @@ const allG=()=>Object.assign({},GROUPS,extra.groups,(exam&&exam.groups)||{});
 const byId=id=>allQ().find(q=>q.id===id)||((exam&&exam.qs)||[]).find(q=>q.id===id);
 
 /* ===== Tài khoản (đăng nhập Google qua Firebase), VIP, đồng bộ ===== */
+let siteCfg={hideFixed:false,hideRandom:false};
 const acc={db:null,auth:null,user:null,uid:null,email:"",name:"",admin:false,pro:false,ready:false,canSave:false};
 let vipExams=[],vipErr="",syncT=null,syncing=false,vipUnsub=null,subs=[];
 function queueSync(){if(!acc.db||!acc.uid||!acc.canSave)return;clearTimeout(syncT);syncT=setTimeout(pushState,1500)}
@@ -615,6 +616,7 @@ function initAccount(){
  try{firebase.initializeApp(C);acc.auth=firebase.auth();acc.db=firebase.firestore()}catch(e){acc.auth=null;acc.db=null;acc.ready=true;refresh();return}
  const ADM=(window.ADMIN_EMAILS||[]).map(x=>String(x).trim().toLowerCase());
  acc.db.collection("bank").onSnapshot(s=>{bankLive=true;extra={groups:extra.groups||{},questions:s.docs.map(d=>Object.assign({},d.data(),{id:d.id}))};if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},()=>{});
+ acc.db.doc("meta/settings").onSnapshot(s=>{siteCfg=Object.assign({hideFixed:false,hideRandom:false},s.exists?s.data():{});applyCfg();if(cur==="vip")drawVip();if(cur==="admin")drawAdmin()},()=>{});
  acc.db.doc("meta/groups").onSnapshot(s=>{extra=Object.assign({},extra,{groups:s.exists?(s.data().groups||{}):{}})},()=>{});
  acc.db.doc("stats/visits").onSnapshot(s=>{if(s.exists){const d=s.data();drawVisits(+d.total||0,+d.users||0)}},()=>{});
  acc.auth.onAuthStateChanged(u=>{
@@ -803,7 +805,7 @@ $("bSubmit").onclick=()=>{
  const left=exam.ids.filter(id=>!answered(byId(id),exam.ans[id])).length;
  ask("Nộp bài?",left?`Em còn ${left} câu chưa trả lời. Sau khi nộp sẽ không sửa được bài.`:"Em đã trả lời tất cả các câu. Sau khi nộp sẽ không sửa được bài.","Nộp bài",finish);
 };
-$("bStart").onclick=()=>begin(buildFixed);
+$("bStart").onclick=()=>{if(siteCfg.hideFixed)go("vip");else begin(buildFixed)};
 $("bResume").onclick=()=>{if(exam&&!exam.done)openExam()};
 
 function finish(){
@@ -1309,15 +1311,25 @@ $("vipAdminList").addEventListener("click",async e=>{
  const t=e.target.closest("[data-vtier]");if(t&&acc.db&&acc.admin){const v=vipExams.find(x=>x.id===t.dataset.vtier);if(!v)return;const to=isVip(v)?"free":"vip";
   t.disabled=true;try{await acc.db.doc("vip/"+v.id).set({tier:to,at:Date.now()},{merge:true})}catch(err){t.textContent="Lỗi, thử lại"}t.disabled=false}
 });
+/* Ẩn/hiện 2 đề mẫu cài sẵn (lưu ở meta/settings) */
+function drawBuiltin(){const va=$("vipAdminList");if(!va||!acc.admin)return;
+ [["hideFixed","Đề thi mẫu số 01 (cài sẵn)"],["hideRandom","Đề tổng hợp ngẫu nhiên (cài sẵn)"]].forEach(([k,t])=>{const d=document.createElement("div");d.className="urow";
+  const s=document.createElement("span");s.innerHTML=`<span class="badge free">ĐỀ MẪU</span> `+esc(t)+(siteCfg[k]?` <span class="small">· đang ẩn</span>`:"");d.appendChild(s);
+  const b=document.createElement("button");b.className="btn alt";b.dataset.bi=k;b.textContent=siteCfg[k]?"Hiện lại":"Ẩn đề";d.appendChild(b);va.appendChild(d)})}
+$("vipAdminList").addEventListener("click",async e=>{const b=e.target.closest("[data-bi]");if(!b||!acc.db||!acc.admin)return;const k=b.dataset.bi;b.disabled=true;
+ try{await acc.db.doc("meta/settings").set({[k]:!siteCfg[k]},{merge:true})}catch(err){b.textContent="Lỗi, thử lại"}b.disabled=false});
+function applyCfg(){const b=$("bStart");if(b)b.textContent=siteCfg.hideFixed?"Vào Thư viện đề":"Thi đề mẫu số 01 (90 phút)"}
+$("vipAdminList").addEventListener("click",async e=>{const b=e.target.closest("[data-vhide]");if(!b||!acc.db||!acc.admin)return;const v=vipExams.find(x=>x.id===b.dataset.vhide);if(!v)return;
+ b.disabled=true;try{await acc.db.doc("vip/"+v.id).set({hidden:!v.hidden},{merge:true})}catch(err){b.textContent="Lỗi, thử lại"}b.disabled=false});
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
 function libItems(cat){
  if(cat==="mau")return [
-  {key:"mau-01",std:"fixed",title:"Đề thi mẫu số 01",desc:"Đề cố định 25 câu theo đúng cấu trúc đề minh họa V-SAT.",minutes:90,n:25},
-  {key:"mau-ngau-nhien",std:"random",title:"Đề tổng hợp ngẫu nhiên",desc:"25 câu rút ngẫu nhiên từ ngân hàng, mỗi lần làm là một đề khác.",minutes:90,n:25}
- ].concat(vipExams.filter(v=>!isVip(v)).map(v=>Object.assign({key:"lib:"+v.id,n:(v.questions||[]).length},v)));
- return vipExams.filter(isVip).map(v=>Object.assign({key:"lib:"+v.id,n:(v.questions||[]).length},v));
+  ...[{key:"mau-01",std:"fixed",title:"Đề thi mẫu số 01",desc:"Đề cố định 25 câu theo đúng cấu trúc đề minh họa V-SAT.",minutes:90,n:25},
+  {key:"mau-ngau-nhien",std:"random",title:"Đề tổng hợp ngẫu nhiên",desc:"25 câu rút ngẫu nhiên từ ngân hàng, mỗi lần làm là một đề khác.",minutes:90,n:25}].filter(x=>!(x.std==="fixed"?siteCfg.hideFixed:siteCfg.hideRandom))
+ ].concat(vipExams.filter(v=>!isVip(v)&&!v.hidden).map(v=>Object.assign({key:"lib:"+v.id,n:(v.questions||[]).length},v)));
+ return vipExams.filter(v=>isVip(v)&&!v.hidden).map(v=>Object.assign({key:"lib:"+v.id,n:(v.questions||[]).length},v));
 }
 function status(key){
  const H=load(K.hist,[]).filter(h=>h.key===key);
@@ -1392,7 +1404,8 @@ async function drawAdmin(){
  const lm=$("bMigrate");lm.hidden=!localExtra.questions.length;lm.textContent=`Chuyển ${localExtra.questions.length} câu đang lưu trên trình duyệt này lên app`;
  const va=$("vipAdminList");va.innerHTML=vipExams.length?"":`<p class="small" style="margin-top:8px">Chưa có đề VIP.</p>`;
  vipExams.forEach(v=>{const d=document.createElement("div");d.className="urow";const s=document.createElement("span");s.innerHTML=(isVip(v)?`<span class="badge vip">★ VIP</span> `:`<span class="badge free">ĐỀ MẪU</span> `)+esc(`${v.title||v.id} · ${(v.questions||[]).length} câu`);d.appendChild(s);
-  const g=document.createElement("span");g.style.cssText="display:flex;gap:8px;flex-wrap:wrap";g.innerHTML=`<button class="btn" data-vedit="${esc(v.id)}">Sửa</button><button class="btn alt" data-vtier="${esc(v.id)}">${isVip(v)?"Chuyển sang Đề mẫu":"Chuyển sang ★ VIP"}</button><button class="btn alt" data-vdel="${esc(v.id)}">Xóa đề</button>`;d.appendChild(g);va.appendChild(d)});
+  const g=document.createElement("span");g.style.cssText="display:flex;gap:8px;flex-wrap:wrap";if(v.hidden)s.innerHTML+=` <span class="small">· đang ẩn</span>`;g.innerHTML=`<button class="btn" data-vedit="${esc(v.id)}">Sửa</button><button class="btn alt" data-vtier="${esc(v.id)}">${isVip(v)?"Chuyển sang Đề mẫu":"Chuyển sang ★ VIP"}</button><button class="btn alt" data-vhide="${esc(v.id)}">${v.hidden?"Hiện lại":"Ẩn đề"}</button><button class="btn alt" data-vdel="${esc(v.id)}">Xóa đề</button>`;d.appendChild(g);va.appendChild(d)});
+ drawBuiltin();
  if(!$("vipImp").value)$("vipImp").placeholder=JSON.stringify({id:"de-vip-02",title:"Đề VIP 02",desc:"Mô tả ngắn",minutes:45,groups:{},questions:SAMPLE.questions.slice(0,2)},null,1);
 }
 let uqT=null;
