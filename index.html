@@ -157,6 +157,7 @@ textarea{width:100%;min-height:220px;border-radius:14px;border:2px solid var(--l
 /* account, VIP, admin */
 table.ltx{border-collapse:collapse;margin:8px 0}table.ltx td{border:1px solid var(--line);padding:4px 10px;vertical-align:top}
 .fig{display:inline-block;max-width:100%;background:#fff;color:#000;border-radius:8px;padding:6px;margin:6px 0;vertical-align:middle;line-height:0}.fig svg{max-width:100%;height:auto;display:block}img.fig{height:auto}.figerr{color:var(--bad);font-style:italic}
+.sitefoot{margin-top:48px;padding:32px 0 24px;border-top:1px solid var(--line);background:var(--panel)}.sitefoot.off{display:none}.sitefoot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.sitefoot .fname{font-weight:700;margin-top:8px}.sitefoot .fabout p.small{margin-top:6px;white-space:pre-line}.sitefoot h4{margin-bottom:10px}.flinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.flink{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--bg)}.flink:hover{border-color:var(--brand)}.fic{flex:none;width:36px;height:36px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}.fcopy{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}@media(max-width:700px){.sitefoot .wrap{grid-template-columns:1fr}}
 .acct button{min-height:36px;padding:4px 12px;border-radius:999px;border:0;background:#fff;color:var(--brand2);font-weight:700}.acct button.out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
 .acct{font-size:14px;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
 .pro,.role{font-weight:800;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap;display:inline-block}
@@ -424,6 +425,19 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
   <p class="msg" id="edMsg"></p>
  </div>
  <div class="card" style="margin-top:24px">
+  <h3>Giới thiệu và liên hệ (chân trang)</h3>
+  <p class="small">Hiện ở cuối mọi trang. Ô nào để trống thì không hiện. Facebook, TikTok dán đường link trang của thầy; Zalo nhập số điện thoại hoặc link zalo.me.</p>
+  <div class="two" style="margin-top:10px">
+   <label class="small">Tên hiển thị<input id="ctName" style="width:100%" placeholder="Ví dụ: Thầy … – Giáo viên Toán"></label>
+   <label class="small">Số điện thoại<input id="ctPhone" style="width:100%" placeholder="Ví dụ: 0912 345 678"></label>
+   <label class="small">Facebook<input id="ctFb" style="width:100%" placeholder="https://www.facebook.com/…"></label>
+   <label class="small">Zalo<input id="ctZalo" style="width:100%" placeholder="Số Zalo hoặc https://zalo.me/…"></label>
+   <label class="small">TikTok<input id="ctTiktok" style="width:100%" placeholder="https://www.tiktok.com/@… hoặc @tên"></label>
+  </div>
+  <label class="small" style="display:block;margin-top:10px">Giới thiệu ngắn<textarea id="ctAbout" rows="3" style="width:100%;font:inherit" placeholder="Vài dòng giới thiệu về trang luyện thi, về thầy…"></textarea></label>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" id="ctSave">Lưu chân trang</button><span class="small" id="ctMsg"></span></div>
+ </div>
+ <div class="card" style="margin-top:24px">
   <h3>Sao lưu và nhập dữ liệu bằng Excel</h3>
   <p class="small" style="margin:6px 0 12px">Câu hỏi mẫu nằm sẵn trong app. Câu thầy cô thêm, các đề thi, loại tài khoản và tiến độ học sinh lưu trong cơ sở dữ liệu Firebase của app. Xuất file để sao lưu hoặc sửa hàng loạt trên Excel, rồi nhập lại. File xuất ra cũng là file mẫu để soạn câu mới.</p>
   <div class="stats3" id="dataStats"></div>
@@ -466,6 +480,11 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
  </div>
  </div></section>
 </main>
+<footer class="sitefoot" id="siteFoot" hidden><div class="wrap">
+ <div class="fabout"><div class="logo"><b>V-SAT</b> Toán 12</div><p id="fName" class="fname"></p><p id="fAbout" class="small"></p></div>
+ <div class="fcon"><h4>Liên hệ</h4><div id="fLinks" class="flinks"></div></div>
+ <p class="small fcopy">© <span id="fYear"></span> Luyện thi V-SAT Toán 12</p>
+</div></footer>
 
 <dialog id="dlg"><h3 id="dTitle"></h3><p id="dBody" style="margin-top:10px"></p><div class="row"><button class="btn alt" id="dNo">Quay lại</button><button class="btn acc" id="dYes">Đồng ý</button></div></dialog>
 
@@ -617,6 +636,7 @@ function initAccount(){
  const ADM=(window.ADMIN_EMAILS||[]).map(x=>String(x).trim().toLowerCase());
  acc.db.collection("bank").onSnapshot(s=>{bankLive=true;extra={groups:extra.groups||{},questions:s.docs.map(d=>Object.assign({},d.data(),{id:d.id}))};if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},()=>{});
  acc.db.doc("meta/settings").onSnapshot(s=>{siteCfg=Object.assign({hideFixed:false,hideRandom:false},s.exists?s.data():{});applyCfg();if(cur==="vip")drawVip();if(cur==="admin")drawAdmin()},()=>{});
+ acc.db.doc("meta/contact").onSnapshot(s=>{siteContact=s.exists?s.data():{};drawFoot();fillContact()},()=>{});
  acc.db.doc("meta/groups").onSnapshot(s=>{extra=Object.assign({},extra,{groups:s.exists?(s.data().groups||{}):{}})},()=>{});
  acc.db.doc("stats/visits").onSnapshot(s=>{if(s.exists){const d=s.data();drawVisits(+d.total||0,+d.users||0)}},()=>{});
  acc.auth.onAuthStateChanged(u=>{
@@ -712,7 +732,7 @@ function go(v){
  if(v==="admin"&&!acc.admin)v="home";
  views.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
  document.querySelectorAll("nav.top button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===v));
- document.querySelector("nav.top").hidden=v==="exam";
+ document.querySelector("nav.top").hidden=v==="exam";$("siteFoot").classList.toggle("off",v==="exam");
  cur=v;scrollTo(0,0);
  if(v==="home")drawHome();if(v==="practice")drawPractice();if(v==="bank")drawBank();if(v==="vip")drawVip();if(v==="admin")drawAdmin();
 }
@@ -1321,6 +1341,43 @@ $("vipAdminList").addEventListener("click",async e=>{const b=e.target.closest("[
 function applyCfg(){const b=$("bStart");if(b)b.textContent=siteCfg.hideFixed?"Vào Thư viện đề":"Thi đề mẫu số 01 (90 phút)"}
 $("vipAdminList").addEventListener("click",async e=>{const b=e.target.closest("[data-vhide]");if(!b||!acc.db||!acc.admin)return;const v=vipExams.find(x=>x.id===b.dataset.vhide);if(!v)return;
  b.disabled=true;try{await acc.db.doc("vip/"+v.id).set({hidden:!v.hidden},{merge:true})}catch(err){b.textContent="Lỗi, thử lại"}b.disabled=false});
+/* ===== Chân trang ===== */
+let siteContact={},ctDirty=false;
+const CTF={ctName:"name",ctPhone:"phone",ctFb:"fb",ctZalo:"zalo",ctTiktok:"tiktok",ctAbout:"about"};
+function ctLink(kind,v){
+ v=String(v||"").trim();if(!v)return "";
+ if(/^https:\/\//i.test(v))return v;
+ if(/^http:\/\//i.test(v))return "https://"+v.slice(7);
+ const d=v.replace(/[^\d+]/g,"").replace(/^\+84/,"0");
+ if(kind==="phone")return d?"tel:"+d:"";
+ if(kind==="zalo")return d.length>=9?"https://zalo.me/"+d:"";
+ if(kind==="tiktok")return "https://www.tiktok.com/@"+encodeURIComponent(v.replace(/^@/,""));
+ if(kind==="fb")return /^(www\.|m\.)?(facebook|fb)\.com\//i.test(v)?"https://"+v:"https://www.facebook.com/"+encodeURIComponent(v);
+ return "";
+}
+function drawFoot(){
+ const c=siteContact,box=$("fLinks");box.textContent="";
+ const L=[["fb","Facebook","f","#1877f2"],["zalo","Zalo","Z","#0068ff"],["tiktok","TikTok","♪","#111"],["phone","Điện thoại","☎","#0b8a4a"]];
+ let n=0;
+ L.forEach(([k,lab,ic,col])=>{const href=ctLink(k,c[k]);if(!href)return;n++;
+  const a=document.createElement("a");a.href=href;a.className="flink";if(k!=="phone"){a.target="_blank";a.rel="noopener"}
+  const i=document.createElement("span");i.className="fic";i.style.background=col;i.textContent=ic;
+  const t=document.createElement("span");const b=document.createElement("b");b.textContent=lab;t.appendChild(b);
+  if(k==="phone"||k==="zalo"&&!/^https?:/i.test(c[k])){t.appendChild(document.createElement("br"));t.appendChild(document.createTextNode(String(c[k]).trim()))}
+  a.appendChild(i);a.appendChild(t);box.appendChild(a)});
+ $("fName").textContent=c.name||"";$("fAbout").textContent=c.about||"";
+ $("fYear").textContent=new Date().getFullYear();
+ $("siteFoot").hidden=!(n||c.name||c.about);
+}
+function fillContact(){if(ctDirty)return;for(const id in CTF)$(id).value=siteContact[CTF[id]]||""}
+for(const id in CTF)$(id).addEventListener("input",()=>{ctDirty=true;$("ctMsg").textContent="Chưa lưu"});
+$("ctSave").addEventListener("click",async()=>{
+ const o={};for(const id in CTF)o[CTF[id]]=$(id).value.trim();
+ $("ctSave").disabled=true;$("ctMsg").textContent="Đang lưu…";
+ try{await acc.db.doc("meta/contact").set(o);ctDirty=false;$("ctMsg").textContent="Đã lưu. Chân trang đã cập nhật."}
+ catch(e){$("ctMsg").textContent="Lưu không được: "+(e.message||e)}
+ $("ctSave").disabled=false;
+});
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
