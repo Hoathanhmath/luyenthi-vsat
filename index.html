@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luyện thi V-SAT Toán</title>
+<meta name="description" content="Ứng dụng luyện thi V-SAT môn Toán 12: thi thử 90 phút đúng cấu trúc, chấm điểm thang 150, luyện tập theo chủ đề, thư viện đề mẫu và đề VIP.">
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0e20);--ink:light-dark(#141729,#eef0fb);--mute:light-dark(#5a5f78,#a3a8c6);
+--panel:light-dark(#f1f3ff,#151a36);--line:light-dark(#dde1f5,#262c52);
+--brand:light-dark(#2136d4,#5a70ff);--brand2:light-dark(#16259a,#2a3cc4);--onb:#ffffff;
+--acc:#ff5a36;--ok:light-dark(#0b8a4a,#3fd28a);--bad:light-dark(#d42f2f,#ff6b6b);--warn:light-dark(#b86e00,#ffb547);
+--okbg:light-dark(#e3f6ec,#11301f);--badbg:light-dark(#fde7e7,#3a1618)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+h1,h2,h3{line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,3vw,30px);font-weight:800}
+h3{font-size:18px;font-weight:700}
+p{margin:0}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid transparent;font-weight:700;background:var(--brand);color:var(--onb)}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.acc{background:var(--acc);color:#fff}
+.btn.white{background:#fff;color:#16259a}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{min-height:40px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-weight:600}
+.chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--onb)}
+.small{font-size:14px;color:var(--mute)}
+.view{display:none}.view.on{display:block}
+
+/* top nav */
+nav.top{background:var(--brand2);color:#fff}
+nav.top .wrap{display:flex;gap:8px;align-items:center;min-height:60px;flex-wrap:wrap}
+nav.top .logo{font-weight:800;font-size:18px;margin-right:auto;display:flex;gap:10px;align-items:center}
+nav.top .logo b{background:var(--acc);border-radius:8px;padding:2px 8px;font-size:15px}
+nav.top button{background:none;border:0;color:#fff;opacity:.8;font-weight:600;min-height:44px;padding:0 10px;border-radius:10px}
+nav.top button[aria-current=true]{opacity:1;background:rgba(255,255,255,.14)}
+
+/* hero */
+.hero{background:var(--brand);color:#fff;padding-block:clamp(28px,5vw,60px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p.lead{font-size:18px;opacity:.92;margin-top:14px;max-width:34em}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.cd{display:flex;gap:12px;align-items:center;margin-top:22px;flex-wrap:wrap;font-size:15px}
+.cd input{min-height:44px;border-radius:10px;border:0;padding:6px 10px;color:#141729;background:#fff;font-size:16px}
+.cd strong{font-size:22px}
+.visits{margin-top:18px;display:inline-flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 14px;font-size:15px}
+.visits b{font-size:24px;font-weight:800}
+.sheet{background:#fff;color:#141729;border-radius:20px;padding:22px;box-shadow:0 24px 0 -10px rgba(0,0,0,.18)}
+.sheet h3{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.parts{display:grid;gap:12px;margin-top:16px}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.part .bar{grid-column:1/-1;height:12px;border-radius:6px;background:#eef0fb;overflow:hidden}
+.part .bar i{display:block;height:100%;border-radius:6px}
+.part small{color:#5a5f78;font-size:14px}
+.sheet .foot{display:flex;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px dashed #d6daf0;font-weight:700;flex-wrap:wrap;gap:6px}
+
+section.band{padding-block:clamp(28px,4vw,56px)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.stat{background:var(--panel);border-radius:16px;padding:18px}
+.stat b{display:block;font-size:40px;font-weight:800;line-height:1.1;color:var(--brand)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.card{background:var(--panel);border-radius:18px;padding:20px}
+.tbar{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:4px 10px;margin-top:12px;font-size:15px}
+.tbar .bar{grid-column:1/-1;height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.tbar .bar i{display:block;height:100%;background:var(--brand);border-radius:5px}
+.tbar span:nth-child(2){text-align:right;font-weight:700}
+.hist{list-style:none;padding:0;margin:12px 0 0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist li b{color:var(--brand)}
+
+/* exam */
+.ebar{position:sticky;top:0;z-index:5;background:var(--brand2);color:#fff}
+.ebar .wrap{display:flex;gap:10px;align-items:center;min-height:62px;flex-wrap:wrap}
+.ebar .tm{font-variant-numeric:tabular-nums;font-size:24px;font-weight:800;background:rgba(255,255,255,.14);padding:4px 14px;border-radius:10px}
+.ebar .tm.low{background:var(--acc)}
+.ebar .ttl{margin-right:auto;font-weight:700}
+.elay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding-block:24px}
+.qbox{background:var(--panel);border-radius:20px;padding:clamp(16px,3vw,28px)}
+.qhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.qno{background:var(--brand);color:var(--onb);font-weight:800;border-radius:10px;padding:4px 12px}
+.tag{font-size:14px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg)}
+.flag{margin-left:auto}
+.gstem{border-left:4px solid var(--acc);background:var(--bg);padding:12px 16px;border-radius:0 12px 12px 0;margin-bottom:16px}
+.stem{font-size:17px;margin-bottom:16px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;min-height:50px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg)}
+.opt .L{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--panel)}
+.opt[aria-pressed=true]{border-color:var(--brand)}
+.opt[aria-pressed=true] .L{background:var(--brand);color:var(--onb)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.ds{display:grid;gap:10px}
+.dsrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.dsrow.ok{border-color:var(--ok)}.dsrow.bad{border-color:var(--bad)}
+.tf{display:flex;gap:6px}
+.tf button{min-width:56px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:800}
+.tf button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--onb)}
+.mt{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.mrow.ok{border-color:var(--ok)}.mrow.bad{border-color:var(--bad)}
+.mrow select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-size:16px;font-weight:700;padding:0 8px}
+.mopts{display:grid;gap:8px;align-content:start}
+.mopts div{background:var(--bg);border-radius:12px;padding:8px 12px;border:1px dashed var(--line)}
+.ta input{min-height:52px;width:min(320px,100%);border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:20px;font-weight:700}
+.ta.ok input{border-color:var(--ok)}.ta.bad input{border-color:var(--bad)}
+.qnav{display:flex;gap:10px;justify-content:space-between;margin-top:20px;flex-wrap:wrap}
+.pal{background:var(--panel);border-radius:20px;padding:18px;align-self:start;position:sticky;top:80px}
+.pal h3{font-size:16px;margin:10px 0 8px}
+.pal .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pal .g button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;position:relative}
+.pal .g button.done{background:var(--brand);color:var(--onb);border-color:var(--brand)}
+.pal .g button.cur{outline:3px solid var(--acc);outline-offset:1px}
+.pal .g button.fl::after{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.pal .g button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.pal .g button.half{background:var(--warn);border-color:var(--warn);color:#fff}
+.pal .g button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:12px}
+.sol{margin-top:18px;border-radius:14px;padding:14px 16px;background:var(--bg);border:2px solid var(--line)}
+.sol b.okt{color:var(--ok)}.sol b.badt{color:var(--bad)}
+
+/* result */
+.rhero{background:var(--brand);color:#fff;padding-block:clamp(28px,4vw,52px)}
+.rhero .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.ring{width:190px;height:190px}
+.rhero .big{font-size:56px;font-weight:800;line-height:1}
+.rparts{display:grid;gap:10px;margin-top:18px;max-width:560px}
+.rp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:15px}
+.rp .bar{grid-column:1/-1;height:10px;background:rgba(255,255,255,.2);border-radius:5px;overflow:hidden}
+.rp .bar i{display:block;height:100%;background:#fff;border-radius:5px}
+
+/* practice + bank */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:20px 0 14px;font-weight:600}
+textarea{width:100%;min-height:220px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.blist{display:grid;gap:10px;margin-top:16px}
+.bitem{background:var(--panel);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.bitem .k{font-weight:800;font-size:13px;color:var(--onb);background:var(--brand);border-radius:8px;padding:3px 8px;white-space:nowrap}
+.msg{margin-top:10px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+
+/* account, VIP, admin */
+.acct button{min-height:36px;padding:4px 12px;border-radius:999px;border:0;background:#fff;color:var(--brand2);font-weight:700}.acct button.out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.acct{font-size:14px;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
+.pro,.role{font-weight:800;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap;display:inline-block}
+.pro,.role.vip{background:linear-gradient(135deg,#ffd84d,#f5a300);color:#3a2600}
+.role.admin{background:#ff5a36;color:#fff}
+.role.std{background:#e4e7f2;color:#3d425c}
+.roles{display:grid;gap:10px;margin-top:10px}
+.stats3{display:flex;gap:10px;flex-wrap:wrap}
+.stats3 span{background:var(--bg);border-radius:12px;padding:8px 14px;font-size:14px}
+.stats3 b{font-size:20px;color:var(--brand);margin-right:4px}
+.roles>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:start;background:var(--bg);border-radius:12px;padding:10px 12px}
+.roles .role{justify-self:start;font-size:13px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:var(--bg);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--brand);color:var(--onb)}
+.seg button.v[aria-pressed=true]{background:linear-gradient(135deg,#ffd84d,#f5a300);color:#3a2600}
+.vhero{background:linear-gradient(135deg,#16259a,#2136d4);color:#fff;padding-block:clamp(28px,4vw,52px)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:20px}
+.vcard{background:var(--panel);border-radius:18px;padding:20px;display:grid;gap:10px;align-content:start;border:2px solid transparent}
+.vcard.lock{opacity:.85}
+.badge{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:13px;border-radius:8px;padding:3px 10px;white-space:nowrap}
+.badge.free{background:light-dark(#e4e8ff,#22295a);color:light-dark(#1a2db0,#b9c3ff);border:2px solid var(--brand)}
+.badge.vip{background:linear-gradient(135deg,#ffd84d,#f5a300);color:#3a2600;border:2px solid #c98400}
+.vhero .badge.free{background:#fff;color:#16259a;border-color:#fff}
+.keys{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:15px}
+.keys span:nth-child(2){margin-right:14px}
+.sechead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.sechead .small{margin-left:auto}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px;max-width:760px}
+.cat{display:grid;gap:6px;text-align:left;border-radius:18px;padding:16px 18px;border:3px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;min-height:96px}
+.cat b{font-size:20px;font-weight:800}
+.cat small{font-size:14px;opacity:.9}
+.cat[aria-pressed=true]{background:#fff;color:#16259a;border-color:#fff}
+.cat.vipc[aria-pressed=true]{background:linear-gradient(135deg,#ffe27a,#f5b400);color:#3a2600;border-color:#ffd84d}
+@media(max-width:520px){.cats{grid-template-columns:minmax(0,1fr)}}
+.legend2{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.st{display:inline-flex;align-items:center;font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.st.todo{background:light-dark(#eceef6,#262b45);color:var(--mute);border:1px dashed var(--mute)}
+.st.doing{background:light-dark(#fff1dc,#3a2a10);color:var(--warn);border:1px solid var(--warn)}
+.st.done{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.vcard.isdone{background:light-dark(#f3fbf6,#10241a)}
+.vcard .res{font-size:14px;color:var(--mute)}
+.vcard .res b{color:var(--ok);font-size:16px}
+.libvip{background:light-dark(#fff8e1,#1d1808);border-top:4px solid #f5b400}
+.freeband{background:var(--bg)}
+.vipband{background:light-dark(#fff8e1,#1d1808);border-top:4px solid #f5b400}
+.vcard.free{border-color:var(--line);border-left:6px solid var(--brand);background:var(--panel)}
+.vcard.vip{border-color:#f0b400;border-left:6px solid #f0b400;background:light-dark(#ffffff,#2a2210)}
+.vipband .lockbox{border-color:#f0b400;background:light-dark(#ffffff,#2a2210)}
+.vcard .meta{display:flex;gap:8px;flex-wrap:wrap}
+.lockbox{background:var(--panel);border:2px dashed var(--acc);border-radius:18px;padding:20px;margin-top:20px}
+.urow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.urow input[type=search],#uq{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+/* modal */
+dialog{border:0;border-radius:20px;padding:24px;max-width:min(460px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,14,40,.55)}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+
+@media(max-width:900px){
+ .hero .wrap,.two,.mt{grid-template-columns:minmax(0,1fr)}
+ .elay{grid-template-columns:minmax(0,1fr)}
+ .pal{position:static;order:-1}
+ .pal .g{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .rhero .wrap{grid-template-columns:minmax(0,1fr);justify-items:start}
+}
+@media(max-width:520px){.pal .g{grid-template-columns:repeat(5,minmax(0,1fr))}.ring{width:150px;height:150px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="wrap">
+ <div class="logo"><b>V-SAT</b> Toán 12</div>
+ <button data-go="home" aria-current="true">Trang chủ</button>
+ <button data-go="practice">Luyện tập</button>
+ <button data-go="vip">Thư viện đề</button>
+ <button data-go="bank">Ngân hàng câu hỏi</button>
+ <button data-go="admin" id="navAdmin" hidden>Quản trị</button>
+ <span class="acct" id="acct">Đang kiểm tra tài khoản…</span>
+</div></nav>
+
+<!-- HOME -->
+<main id="v-home" class="view on">
+ <header class="hero"><div class="wrap">
+  <div>
+   <h1>Luyện thi V-SAT Toán, đúng như phòng thi trên máy tính</h1>
+   <p class="lead">Đề thi thử 90 phút theo cấu trúc mới gồm 4 dạng câu, chấm điểm thang 150 ngay khi nộp bài, kèm lời giải chi tiết từng câu.</p>
+   <div class="acts">
+    <button class="btn white" id="bStart">Thi đề mẫu số 01 (90 phút)</button>
+    <button class="btn ghost" id="bResume" hidden>Làm tiếp bài đang dở</button>
+    <button class="btn ghost" data-go="vip">Thư viện đề</button>
+    <button class="btn ghost" data-go="practice">Luyện theo chủ đề</button>
+   </div>
+   <div class="cd"><label for="examDate">Ngày thi của em</label><input type="date" id="examDate"><span id="cdOut"></span></div>
+   <p class="visits" id="visits" hidden></p>
+  </div>
+  <div class="sheet">
+   <h3><span>Cấu trúc bài thi</span><span class="small">90 phút · 25 câu</span></h3>
+   <div class="parts" id="parts"></div>
+   <div class="foot"><span>Mỗi câu tối đa 6 điểm</span><span>Tổng 150 điểm</span></div>
+  </div>
+ </div></header>
+
+ <section class="band"><div class="wrap">
+  <h2>Tiến độ của em</h2>
+  <div class="grid3" style="margin-top:18px" id="stats"></div>
+  <div class="two">
+   <div class="card"><h3>Mức nắm vững theo chủ đề</h3><p class="small">Tỉ lệ điểm đạt được qua các bài thi và lượt luyện tập</p><div id="mastery"></div></div>
+   <div class="card"><h3>Lịch sử thi thử</h3><ul class="hist" id="hist"></ul></div>
+  </div>
+ </div></section>
+</main>
+
+<!-- EXAM -->
+<main id="v-exam" class="view">
+ <div class="ebar"><div class="wrap">
+  <span class="ttl" id="eTitle">Đề thi thử V-SAT Toán</span>
+  <span class="tm" id="timer" aria-live="off">90:00</span>
+  <button class="btn acc" id="bSubmit">Nộp bài</button>
+ </div></div>
+ <div class="wrap elay">
+  <div>
+   <div class="qbox" id="qbox"></div>
+   <div class="qnav">
+    <button class="btn alt" id="bPrev">Câu trước</button>
+    <button class="btn" id="bNext">Câu sau</button>
+   </div>
+  </div>
+  <aside class="pal">
+   <div class="small" id="palSum"></div>
+   <div id="pal"></div>
+   <div class="legend"><span>Ô xanh: đã trả lời</span><span>Chấm cam: đánh dấu xem lại</span></div>
+  </aside>
+ </div>
+</main>
+
+<!-- RESULT -->
+<main id="v-result" class="view">
+ <header class="rhero"><div class="wrap">
+  <svg class="ring" viewBox="0 0 200 200" id="ring"></svg>
+  <div>
+   <p id="rSub" style="opacity:.9"></p>
+   <h1 id="rTitle"></h1>
+   <div class="rparts" id="rParts"></div>
+  </div>
+ </div></header>
+ <section class="band"><div class="wrap">
+  <div class="two" style="margin-top:0">
+   <div class="card"><h3>Theo chủ đề</h3><div id="rTopics"></div></div>
+   <div class="card"><h3>Gợi ý ôn tập</h3><div id="rAdvice" style="margin-top:10px"></div>
+    <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn" id="bReview">Xem lại bài làm và lời giải</button><button class="btn alt" data-go="home">Về trang chủ</button></div></div>
+  </div>
+ </div></section>
+</main>
+
+<!-- PRACTICE -->
+<main id="v-practice" class="view">
+ <section class="band"><div class="wrap">
+  <h2>Luyện tập theo chủ đề</h2>
+  <p class="small" style="margin-top:6px">Chọn chủ đề và dạng câu. Làm từng câu, bấm Kiểm tra để biết đúng sai và xem lời giải ngay.</p>
+  <div class="filters" id="fTopic"></div>
+  <div class="filters" id="fType"></div>
+  <div class="pbar"><span id="pInfo"></span><span id="pScore" style="color:var(--brand)"></span></div>
+  <div class="qbox" id="pbox"></div>
+  <div class="qnav">
+   <button class="btn alt" id="pPrev">Câu trước</button>
+   <span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn acc" id="pCheck">Kiểm tra</button><button class="btn" id="pNext">Câu sau</button></span>
+  </div>
+ </div></section>
+</main>
+
+<!-- BANK -->
+<main id="v-bank" class="view">
+ <section class="band"><div class="wrap">
+  <h2>Ngân hàng câu hỏi</h2>
+  <p class="small" style="margin-top:6px" id="bankInfo"></p>
+  <div class="two">
+   <div class="card" id="impCard">
+    <h3>Thầy cô nhập thêm câu hỏi</h3>
+    <p class="small" style="margin:6px 0 12px">Dán danh sách câu hỏi dạng JSON (xem mẫu bên phải), hoặc nhập cả file Excel ở trang Quản trị. Công thức viết bằng LaTeX trong cặp dấu $…$. Câu hỏi lưu vào cơ sở dữ liệu của app, mọi học sinh đều dùng được.</p>
+    <textarea id="imp" spellcheck="false" aria-label="Dữ liệu JSON câu hỏi"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+     <button class="btn" id="bImp">Thêm vào ngân hàng</button>
+     <button class="btn alt" id="bClearImp">Xóa toàn bộ câu đã nhập</button>
+    </div>
+    <p class="msg" id="impMsg"></p>
+   </div>
+   <div class="card" id="sampleCard">
+    <h3>Mẫu dữ liệu cho 4 dạng câu</h3>
+    <div style="display:flex;gap:10px;margin:10px 0"><button class="btn alt" id="bCopy">Sao chép mẫu</button></div>
+    <pre id="sample" style="font-size:13px;background:var(--bg);border-radius:12px;padding:12px;max-height:340px;overflow:auto"></pre>
+   </div>
+  </div>
+  <div class="filters" id="bFilter" style="margin-top:24px"></div>
+  <div class="blist" id="blist"></div>
+ </div></section>
+</main>
+
+<!-- VIP -->
+<main id="v-vip" class="view">
+ <header class="vhero"><div class="wrap">
+  <h1>Thư viện đề</h1>
+  <p style="margin-top:12px;font-size:18px;opacity:.92;max-width:42em">Chọn một mục để xem tất cả đề trong mục đó. Mỗi đề đều ghi rõ em đã thi hay chưa, kèm điểm cao nhất và số lần đã làm.</p>
+  <div class="cats" id="cats"></div>
+  <p style="margin-top:16px" id="vipStatus"></p>
+ </div></header>
+ <section class="band" id="libBand"><div class="wrap">
+  <div class="sechead"><span id="libBadge"></span><h2 id="libTitle"></h2></div>
+  <div class="filters" id="libFilter"></div>
+  <div class="legend2"><span class="st todo">Chưa thi</span><span class="st doing">Đang làm dở</span><span class="st done">✓ Đã thi</span></div>
+  <div id="vipLock" class="lockbox" hidden></div>
+  <div class="vgrid" id="libList"></div>
+ </div></section>
+</main>
+
+<!-- ADMIN -->
+<main id="v-admin" class="view">
+ <section class="band"><div class="wrap">
+  <h2>Quản trị tài khoản và đề thi</h2>
+  <p class="small" style="margin-top:6px">Chỉ tài khoản Quản trị (email thầy cô ghi trong file cấu hình) nhìn thấy trang này.</p>
+  <div class="two">
+   <div class="card">
+    <h3>Phân loại tài khoản</h3>
+    <div class="roles">
+     <div><span class="role admin">Quản trị</span><p class="small">Thầy cô quản lý app: phân loại tài khoản, đăng và xóa đề, làm được mọi đề. Gồm các email Gmail ghi trong file firebase-config.js và trong Quy tắc bảo mật Firestore.</p></div>
+     <div><span class="role vip">★ VIP</span><p class="small">Học sinh làm được cả đề thi mẫu và đề thi VIP. Thầy cô nâng cấp ngay bên dưới.</p></div>
+     <div><span class="role std">Thông thường</span><p class="small">Mặc định khi học sinh đăng nhập lần đầu: làm đề thi mẫu, luyện tập, sổ lỗi sai.</p></div>
+    </div>
+    <p class="small" style="margin:14px 0 10px">Gõ tên, email hoặc để trống để xem học sinh đã đăng nhập vào app, rồi chọn loại tài khoản cho từng em.</p>
+    <input id="uq" type="search" placeholder="Tìm học sinh theo tên hoặc email" autocomplete="off" aria-label="Tìm học sinh">
+    <div id="uRes"></div>
+    <h3 style="margin-top:20px">Tài khoản VIP hiện có <span class="small" id="vipN"></span></h3>
+    <div id="proList"></div>
+   </div>
+   <div class="card">
+    <h3>Thêm đề thi</h3>
+    <p class="small" style="margin:6px 0 12px">Dán JSON gồm title, desc, minutes và questions (cùng định dạng như ở Ngân hàng câu hỏi).</p>
+    <textarea id="vipImp" spellcheck="false" aria-label="JSON đề VIP"></textarea>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px"><input type="checkbox" id="vipTier" checked style="width:22px;height:22px"> <span><span class="badge vip">★ VIP</span> Chỉ tài khoản VIP được làm (bỏ chọn để đưa vào mục Đề thi mẫu)</span></label><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="bVipAdd">Lưu đề</button></div>
+    <p class="msg" id="vipMsg"></p>
+    <h3 style="margin-top:20px">Các đề đã đăng</h3>
+    <div id="vipAdminList"></div>
+   </div>
+  </div>
+ <div class="card" style="margin-top:24px">
+  <h3>Sao lưu và nhập dữ liệu bằng Excel</h3>
+  <p class="small" style="margin:6px 0 12px">Câu hỏi mẫu nằm sẵn trong app. Câu thầy cô thêm, các đề thi, loại tài khoản và tiến độ học sinh lưu trong cơ sở dữ liệu Firebase của app. Xuất file để sao lưu hoặc sửa hàng loạt trên Excel, rồi nhập lại. File xuất ra cũng là file mẫu để soạn câu mới.</p>
+  <div class="stats3" id="dataStats"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+   <button class="btn" id="bExport">Xuất file Excel (ngân hàng và đề thi)</button>
+   <label class="btn alt" for="xFile" style="display:inline-flex;align-items:center">Nhập từ file Excel</label>
+   <input type="file" id="xFile" accept=".xlsx,.xls" hidden>
+   <button class="btn alt" id="bMigrate" hidden></button>
+  </div>
+  <p class="msg" id="xMsg"></p>
+ </div>
+ </div></section>
+</main>
+
+<dialog id="dlg"><h3 id="dTitle"></h3><p id="dBody" style="margin-top:10px"></p><div class="row"><button class="btn alt" id="dNo">Quay lại</button><button class="btn acc" id="dYes">Đồng ý</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const R=String.raw;
+/* ===== Cấu hình đề ===== */
+const TYPES={ds:"Đúng/Sai",tn:"Nhiều lựa chọn",ghep:"Ghép cặp",tl:"Trả lời ngắn"};
+const BLUEPRINT=[["ds",9,"#2136d4"],["tn",6,"#ff5a36"],["ghep",5,"#0aa3a3"],["tl",5,"#9b51e0"]];
+const DURATION=90*60, PTS=6;
+const TOPICS=["Hàm số – Đạo hàm","Mũ – Logarit","Nguyên hàm – Tích phân","Hình học không gian","Tọa độ Oxyz","Thống kê","Xác suất","Dãy số"];
+
+/* ===== Ngân hàng câu hỏi mẫu (đề minh họa tự biên soạn) ===== */
+const GROUPS={
+ g1:R`Một vật chuyển động thẳng với vận tốc $v(t)=-t^2+6t$ (m/s), trong đó $t$ (giây) là thời gian tính từ lúc bắt đầu chuyển động, $0\le t\le 6$. Dựa vào thông tin trên, trả lời các câu sau.`,
+ g2:R`Thời gian tự học môn Toán mỗi ngày của 40 học sinh lớp 12 được cho trong bảng:<br><table style="border-collapse:collapse;margin-top:8px"><tr><td style="padding:4px 10px;border:1px solid var(--line)">Thời gian (phút)</td><td style="padding:4px 10px;border:1px solid var(--line)">$[0;20)$</td><td style="padding:4px 10px;border:1px solid var(--line)">$[20;40)$</td><td style="padding:4px 10px;border:1px solid var(--line)">$[40;60)$</td><td style="padding:4px 10px;border:1px solid var(--line)">$[60;80)$</td><td style="padding:4px 10px;border:1px solid var(--line)">$[80;100)$</td></tr><tr><td style="padding:4px 10px;border:1px solid var(--line)">Số học sinh</td><td style="padding:4px 10px;border:1px solid var(--line)">4</td><td style="padding:4px 10px;border:1px solid var(--line)">10</td><td style="padding:4px 10px;border:1px solid var(--line)">14</td><td style="padding:4px 10px;border:1px solid var(--line)">8</td><td style="padding:4px 10px;border:1px solid var(--line)">4</td></tr></table>`
+};
+const BASE=[
+/* ---- Đúng/Sai ---- */
+{id:"ds1",type:"ds",topic:"Dãy số",stem:R`Cho dãy số $(u_n)$ với $u_n=3n-2$, $n\ge 1$. Xét tính đúng sai của các mệnh đề sau.`,
+ items:[R`$(u_n)$ là cấp số cộng có công sai $d=3$.`,R`$u_{10}=28$.`,R`Tổng 10 số hạng đầu tiên bằng $150$.`,R`Dãy $(u_n)$ bị chặn trên.`],key:[1,1,0,0],
+ sol:R`$u_{n+1}-u_n=3$ nên là cấp số cộng, $d=3$. $u_{10}=30-2=28$. $S_{10}=\dfrac{10(u_1+u_{10})}{2}=\dfrac{10(1+28)}{2}=145\ne150$. Dãy tăng và $u_n\to+\infty$ nên không bị chặn trên.`},
+{id:"ds2",type:"ds",topic:"Hàm số – Đạo hàm",stem:R`Cho hàm số $y=\dfrac{2x+1}{x-1}$ có đồ thị $(C)$.`,
+ items:[R`$(C)$ có tiệm cận đứng $x=1$.`,R`$(C)$ có tiệm cận ngang $y=2$.`,R`Hàm số đồng biến trên từng khoảng xác định.`,R`$(C)$ đi qua điểm $A(2;5)$.`],key:[1,1,0,1],
+ sol:R`$\lim\limits_{x\to1^\pm}y=\pm\infty$ nên TCĐ $x=1$; $\lim\limits_{x\to\pm\infty}y=2$ nên TCN $y=2$. $y'=\dfrac{-3}{(x-1)^2}<0$ nên hàm số nghịch biến trên từng khoảng xác định. Thay $x=2$: $y=\dfrac{5}{1}=5$, nên $A\in(C)$.`},
+{id:"ds3",type:"ds",topic:"Tọa độ Oxyz",stem:R`Trong không gian $Oxyz$, cho đường thẳng $d:\dfrac{x-1}{2}=\dfrac{y+1}{-1}=\dfrac{z}{2}$.`,
+ items:[R`$\vec u=(2;-1;2)$ là một vectơ chỉ phương của $d$.`,R`$d$ đi qua điểm $M(1;-1;0)$.`,R`$d$ đi qua điểm $N(3;0;2)$.`,R`Côsin góc giữa $d$ và trục $Oz$ bằng $\dfrac23$.`],key:[1,1,0,1],
+ sol:R`Từ phương trình chính tắc: VTCP $(2;-1;2)$, điểm $M(1;-1;0)$. Với $t=1$ ta được điểm $(3;-2;2)$, còn $N(3;0;2)$ cho $\dfrac{0+1}{-1}=-1\ne1$ nên $N\notin d$. $\cos(d,Oz)=\dfrac{|\vec u\cdot\vec k|}{|\vec u|}=\dfrac{2}{3}$.`},
+{id:"ds4",type:"ds",topic:"Xác suất",stem:R`Một lớp có 40 học sinh gồm 22 nam và 18 nữ. Trong đó có 12 bạn nam và 8 bạn nữ thích môn Toán. Chọn ngẫu nhiên một học sinh. Gọi $A$: "chọn được học sinh nam", $B$: "chọn được học sinh thích Toán".`,
+ items:[R`$P(B)=\dfrac12$.`,R`$P(\overline{A}\mid B)=\dfrac25$.`,R`$P(B\mid A)=\dfrac35$.`,R`Hai biến cố $A$ và $B$ độc lập.`],key:[1,1,0,0],
+ sol:R`$P(B)=\dfrac{20}{40}=\dfrac12$. $P(\overline A\mid B)=\dfrac{8}{20}=\dfrac25$. $P(B\mid A)=\dfrac{12}{22}=\dfrac{6}{11}$. $P(AB)=\dfrac{12}{40}=0{,}3$ còn $P(A)P(B)=0{,}55\cdot0{,}5=0{,}275$ nên $A,B$ không độc lập.`},
+{id:"ds5",type:"ds",topic:"Nguyên hàm – Tích phân",stem:R`Cho hàm số $f(x)=3x^2-2x+1$.`,
+ items:[R`$\displaystyle\int f(x)\,dx=x^3-x^2+x+C$.`,R`Nếu $F(x)$ là một nguyên hàm của $f(x)$ thỏa $F(0)=2$ thì $F(1)=3$.`,R`$\displaystyle\int_0^2 f(x)\,dx=10$.`,R`$\displaystyle\int e^{2x}\,dx=2e^{2x}+C$.`],key:[1,1,0,0],
+ sol:R`$F(x)=x^3-x^2+x+2$ nên $F(1)=3$. $\displaystyle\int_0^2 f(x)\,dx=\big[x^3-x^2+x\big]_0^2=8-4+2=6$. $\displaystyle\int e^{2x}dx=\dfrac12e^{2x}+C$.`},
+{id:"ds6",type:"ds",topic:"Tọa độ Oxyz",stem:R`Trong không gian $Oxyz$, cho mặt cầu $(S):(x-1)^2+(y+2)^2+(z-3)^2=9$.`,
+ items:[R`$(S)$ có tâm $I(1;-2;3)$.`,R`$(S)$ có bán kính $R=9$.`,R`Điểm $A(1;1;3)$ thuộc $(S)$.`,R`Mặt phẳng $(P):2x-y+2z+1=0$ cắt $(S)$ theo một đường tròn.`],key:[1,0,1,0],
+ sol:R`Tâm $I(1;-2;3)$, $R=3$. Với $A$: $0+9+0=9$ nên $A\in(S)$. $d(I,(P))=\dfrac{|2+2+6+1|}{3}=\dfrac{11}{3}>3$ nên $(P)$ không cắt $(S)$.`},
+{id:"ds7",type:"ds",topic:"Mũ – Logarit",stem:R`Số lượng vi khuẩn trong một mẻ nuôi cấy sau $t$ giờ được tính theo công thức $N(t)=500\cdot2^{t/3}$ (con).`,
+ items:[R`Ban đầu có 500 con vi khuẩn.`,R`Sau 6 giờ có 2000 con vi khuẩn.`,R`Sau 9 giờ có 3500 con vi khuẩn.`,R`Sau 15 giờ thì số vi khuẩn đạt 16000 con.`],key:[1,1,0,1],
+ sol:R`$N(0)=500$; $N(6)=500\cdot2^2=2000$; $N(9)=500\cdot2^3=4000$. $500\cdot2^{t/3}=16000\Leftrightarrow2^{t/3}=32\Leftrightarrow t=15$.`},
+{id:"ds8",type:"ds",topic:"Hình học không gian",stem:R`Cho hình chóp $S.ABCD$ có đáy là hình vuông cạnh $a$, $SA\perp(ABCD)$ và $SA=a\sqrt2$.`,
+ items:[R`Thể tích khối chóp bằng $\dfrac{a^3\sqrt2}{3}$.`,R`Góc giữa $SC$ và mặt phẳng đáy bằng $45^\circ$.`,R`Khoảng cách từ $A$ đến mặt phẳng $(SBC)$ bằng $\dfrac{a\sqrt2}{2}$.`,R`$BD\perp(SAC)$.`],key:[1,1,0,1],
+ sol:R`$V=\dfrac13a^2\cdot a\sqrt2$. $AC=a\sqrt2=SA$ nên $\tan\widehat{SCA}=1$, góc $45^\circ$. Kẻ $AH\perp SB$ thì $AH\perp(SBC)$: $\dfrac1{AH^2}=\dfrac1{2a^2}+\dfrac1{a^2}\Rightarrow AH=\dfrac{a\sqrt6}{3}$. $BD\perp AC$, $BD\perp SA$ nên $BD\perp(SAC)$.`},
+{id:"ds9",type:"ds",topic:"Xác suất",stem:R`Tỉ lệ mắc một bệnh trong cộng đồng là $2\%$. Một xét nghiệm cho kết quả dương tính với $95\%$ người mắc bệnh và dương tính (giả) với $10\%$ người không mắc bệnh. Chọn ngẫu nhiên một người đi xét nghiệm.`,
+ items:[R`Xác suất người đó có kết quả dương tính là $0{,}117$.`,R`Nếu kết quả dương tính thì xác suất người đó thật sự mắc bệnh lớn hơn $50\%$.`,R`Xác suất người đó không mắc bệnh và có kết quả âm tính là $0{,}882$.`,R`Nếu kết quả âm tính thì xác suất người đó mắc bệnh nhỏ hơn $0{,}2\%$.`],key:[1,0,1,1],
+ sol:R`$P(D)=0{,}02\cdot0{,}95+0{,}98\cdot0{,}1=0{,}117$. Theo công thức Bayes: $P(B\mid D)=\dfrac{0{,}019}{0{,}117}\approx16{,}2\%$. $P(\overline B\,\overline D)=0{,}98\cdot0{,}9=0{,}882$. $P(B\mid\overline D)=\dfrac{0{,}02\cdot0{,}05}{0{,}883}\approx0{,}11\%$.`},
+/* ---- Nhiều lựa chọn ---- */
+{id:"tn1",type:"tn",topic:"Hàm số – Đạo hàm",group:"g1",stem:R`Gia tốc của vật tại thời điểm $t=1$ giây bằng`,options:[R`$4$ m/s²`,R`$5$ m/s²`,R`$2$ m/s²`,R`$6$ m/s²`],key:0,
+ sol:R`$a(t)=v'(t)=-2t+6$ nên $a(1)=4$ m/s².`},
+{id:"tn2",type:"tn",topic:"Hàm số – Đạo hàm",group:"g1",stem:R`Vận tốc lớn nhất của vật trong 6 giây đầu là`,options:[R`$6$ m/s`,R`$9$ m/s`,R`$12$ m/s`,R`$18$ m/s`],key:1,
+ sol:R`$v'(t)=0\Leftrightarrow t=3$; $v(0)=v(6)=0$, $v(3)=9$. Vậy $v_{\max}=9$ m/s.`},
+{id:"tn3",type:"tn",topic:"Nguyên hàm – Tích phân",group:"g1",stem:R`Quãng đường vật đi được trong 6 giây đầu là`,options:[R`$18$ m`,R`$24$ m`,R`$36$ m`,R`$72$ m`],key:2,
+ sol:R`$s=\displaystyle\int_0^6(-t^2+6t)\,dt=\Big[-\tfrac{t^3}{3}+3t^2\Big]_0^6=-72+108=36$ m.`},
+{id:"tn4",type:"tn",topic:"Thống kê",group:"g2",stem:R`Số trung bình của mẫu số liệu ghép nhóm trên là`,options:[R`$48$`,R`$50$`,R`$52$`,R`$49$`],key:3,
+ sol:R`Giá trị đại diện $10,30,50,70,90$: $\bar x=\dfrac{4\cdot10+10\cdot30+14\cdot50+8\cdot70+4\cdot90}{40}=\dfrac{1960}{40}=49$.`},
+{id:"tn5",type:"tn",topic:"Thống kê",group:"g2",stem:R`Tứ phân vị thứ nhất $Q_1$ của mẫu số liệu ghép nhóm trên là`,options:[R`$30$`,R`$32$`,R`$34$`,R`$28$`],key:1,
+ sol:R`$\dfrac n4=10$; tần số tích lũy $4;14$ nên $Q_1\in[20;40)$: $Q_1=20+\dfrac{10-4}{10}\cdot20=32$.`},
+{id:"tn6",type:"tn",topic:"Thống kê",group:"g2",stem:R`Nếu mỗi học sinh đều tăng thêm 5 phút tự học mỗi ngày thì độ lệch chuẩn của mẫu số liệu mới so với mẫu ban đầu`,options:[R`tăng thêm 5`,R`tăng thêm 25`,R`không thay đổi`,R`giảm đi 5`],key:2,
+ sol:R`Cộng cùng một hằng số vào mọi giá trị chỉ dịch chuyển số liệu, độ phân tán không đổi nên phương sai và độ lệch chuẩn không đổi.`},
+/* ---- Ghép cặp ---- */
+{id:"gh1",type:"ghep",topic:"Hàm số – Đạo hàm",stem:R`Cho hàm số $y=x^3-3x^2+2$. Ghép mỗi nội dung ở cột trái với kết quả đúng ở cột phải.`,
+ items:[R`Điểm cực đại của hàm số $x_{CĐ}$`,R`Giá trị cực tiểu của hàm số`,R`Giá trị lớn nhất của hàm số trên $[-1;3]$`,R`Số giao điểm của đồ thị với trục hoành`],
+ options:[R`$3$`,R`$-2$`,R`$0$`,R`$2$`,R`$1$`,R`$-1$`],key:[2,1,3,0],
+ sol:R`$y'=3x^2-6x=0\Leftrightarrow x=0$ (CĐ) hoặc $x=2$ (CT), $y_{CT}=y(2)=-2$. Trên $[-1;3]$: $y(-1)=-2$, $y(0)=2$, $y(2)=-2$, $y(3)=2$ nên $\max=2$. $y_{CĐ}=2>0$, $y_{CT}=-2<0$ nên đồ thị cắt $Ox$ tại 3 điểm.`},
+{id:"gh2",type:"ghep",topic:"Tọa độ Oxyz",stem:R`Trong không gian $Oxyz$, cho $A(1;0;0)$, $B(0;2;0)$, $C(0;0;3)$. Ghép mỗi nội dung với kết quả đúng.`,
+ items:[R`Phương trình mặt phẳng $(ABC)$`,R`Khoảng cách từ $O$ đến $(ABC)$`,R`Thể tích tứ diện $OABC$`,R`Diện tích tam giác $ABC$`],
+ options:[R`$\dfrac67$`,R`$\dfrac72$`,R`$1$`,R`$6x+3y+2z-6=0$`,R`$6x+3y+2z+6=0$`,R`$\dfrac76$`],key:[3,0,2,1],
+ sol:R`Phương trình đoạn chắn $\dfrac x1+\dfrac y2+\dfrac z3=1\Leftrightarrow6x+3y+2z-6=0$. $d(O,(ABC))=\dfrac{6}{\sqrt{49}}=\dfrac67$. $V=\dfrac{1\cdot2\cdot3}{6}=1$. $S_{ABC}=\dfrac{3V}{d}=\dfrac{3}{6/7}=\dfrac72$.`},
+{id:"gh3",type:"ghep",topic:"Hình học không gian",stem:R`Cho hình chóp tứ giác đều $S.ABCD$ có cạnh đáy bằng $2$, chiều cao $SO=\sqrt2$ ($O$ là tâm đáy). Ghép mỗi nội dung với kết quả đúng.`,
+ items:[R`Thể tích khối chóp`,R`$\tan$ góc giữa cạnh bên $SA$ và mặt đáy`,R`$\tan$ góc giữa mặt bên $(SCD)$ và mặt đáy`,R`Độ dài cạnh bên $SA$`],
+ options:[R`$1$`,R`$\sqrt2$`,R`$2$`,R`$\dfrac{4\sqrt2}{3}$`,R`$\dfrac43$`,R`$\sqrt3$`],key:[3,0,1,2],
+ sol:R`$V=\dfrac13\cdot4\cdot\sqrt2=\dfrac{4\sqrt2}{3}$. $OA=\sqrt2$ nên $\tan\widehat{SAO}=1$. Gọi $M$ là trung điểm $CD$, $OM=1$: $\tan\widehat{SMO}=\sqrt2$. $SA=\sqrt{SO^2+OA^2}=2$.`},
+{id:"gh4",type:"ghep",topic:"Nguyên hàm – Tích phân",stem:R`Ghép mỗi đại lượng ở cột trái với giá trị đúng ở cột phải.`,
+ items:[R`$\displaystyle\int_0^1(3x^2+1)\,dx$`,R`Diện tích hình phẳng giới hạn bởi $y=x^2$ và $y=x$`,R`$\displaystyle\int_1^e\dfrac{\ln x}{x}\,dx$`,R`Thể tích khối tròn xoay khi quay hình phẳng giới hạn bởi $y=\sqrt x$, $y=0$, $x=2$ quanh $Ox$`],
+ options:[R`$\dfrac12$`,R`$2\pi$`,R`$2$`,R`$\dfrac13$`,R`$\pi$`,R`$\dfrac16$`],key:[2,5,0,1],
+ sol:R`$\big[x^3+x\big]_0^1=2$. $S=\displaystyle\int_0^1(x-x^2)dx=\dfrac16$. Đặt $u=\ln x$: $\displaystyle\int_0^1u\,du=\dfrac12$. $V=\pi\displaystyle\int_0^2x\,dx=2\pi$.`},
+{id:"gh5",type:"ghep",topic:"Mũ – Logarit",stem:R`Ghép mỗi nội dung ở cột trái với kết quả đúng ở cột phải.`,
+ items:[R`Nghiệm của phương trình $2^{x+1}=16$`,R`Giá trị của $\log_2 32$`,R`Nghiệm của phương trình $\log_2(x-1)=3$`,R`Số nghiệm nguyên của bất phương trình $\log_2x\le2$`],
+ options:[R`$9$`,R`$4$`,R`$2$`,R`$3$`,R`$5$`,R`$8$`],key:[3,4,0,1],
+ sol:R`$2^{x+1}=2^4\Rightarrow x=3$. $\log_2 32=5$. $x-1=8\Rightarrow x=9$. $0<x\le4$ có 4 số nguyên $1;2;3;4$.`},
+/* ---- Trả lời ngắn ---- */
+{id:"tl1",type:"tl",topic:"Nguyên hàm – Tích phân",stem:R`Tính $\displaystyle\int_0^2(2x+1)\,dx$.`,key:6,sol:R`$\big[x^2+x\big]_0^2=4+2=6$.`},
+{id:"tl2",type:"tl",topic:"Hàm số – Đạo hàm",stem:R`Tìm giá trị nhỏ nhất của hàm số $y=x^4-2x^2+3$ trên $\mathbb R$.`,key:2,sol:R`$y'=4x^3-4x=0\Leftrightarrow x\in\{0;\pm1\}$. $y(\pm1)=2$, $y(0)=3$, $y\to+\infty$ khi $|x|\to\infty$. Vậy $\min y=2$.`},
+{id:"tl3",type:"tl",topic:"Hàm số – Đạo hàm",stem:R`Bác Ba dùng 40 m lưới để rào một mảnh vườn hình chữ nhật sát bờ sông (cạnh giáp bờ sông không cần rào). Diện tích lớn nhất của mảnh vườn là bao nhiêu mét vuông?`,key:200,sol:R`Gọi hai cạnh vuông góc bờ sông là $y$, cạnh song song là $x=40-2y$. $S=y(40-2y)$, $S'=40-4y=0\Leftrightarrow y=10$, $S_{\max}=10\cdot20=200$ m².`},
+{id:"tl4",type:"tl",topic:"Xác suất",stem:R`Một hộp có 5 viên bi đỏ và 4 viên bi xanh. Lấy ngẫu nhiên đồng thời 2 viên bi. Tính xác suất để 2 viên bi lấy được cùng màu (làm tròn kết quả đến hàng phần trăm).`,key:0.44,sol:R`$P=\dfrac{C_5^2+C_4^2}{C_9^2}=\dfrac{10+6}{36}=\dfrac49\approx0{,}44$.`},
+{id:"tl5",type:"tl",topic:"Tọa độ Oxyz",stem:R`Trong không gian $Oxyz$, cho $A(1;2;3)$ và $B(3;0;-1)$. Tính độ dài đoạn $AB$ (làm tròn kết quả đến hàng phần mười).`,key:4.9,sol:R`$\overrightarrow{AB}=(2;-2;-4)$, $AB=\sqrt{4+4+16}=\sqrt{24}\approx4{,}9$.`}
+];
+
+/* ===== Lưu trữ ===== */
+const K={hist:"vsat12.history",extra:"vsat12.extra",exam:"vsat12.exam",date:"vsat12.examDate",prac:"vsat12.practice",miss:"vsat12.mistakes",at:"vsat12.savedAt"};
+const SYNC=[K.hist,K.prac,K.miss,K.date];
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(SYNC.includes(k)){localStorage.setItem(K.at,JSON.stringify(Date.now()));queueSync()}}catch(e){}};
+let localExtra=load(K.extra,{groups:{},questions:[]});
+let extra=localExtra,bankLive=false;
+const allQ=()=>BASE.concat(extra.questions);
+const allG=()=>Object.assign({},GROUPS,extra.groups,(exam&&exam.groups)||{});
+const byId=id=>allQ().find(q=>q.id===id)||((exam&&exam.qs)||[]).find(q=>q.id===id);
+
+/* ===== Tài khoản (đăng nhập Google qua Firebase), VIP, đồng bộ ===== */
+const acc={db:null,auth:null,user:null,uid:null,email:"",name:"",admin:false,pro:false,ready:false,canSave:false};
+let vipExams=[],vipErr="",syncT=null,syncing=false,vipUnsub=null,subs=[];
+function queueSync(){if(!acc.db||!acc.uid||!acc.canSave)return;clearTimeout(syncT);syncT=setTimeout(pushState,1500)}
+async function pushState(){
+ if(syncing){queueSync();return}syncing=true;
+ const body={at:load(K.at,0)};SYNC.forEach(k=>body[k.split(".")[1]]=load(k,null));
+ try{await acc.db.doc("data/users/"+acc.uid+"/state").set(body)}catch(e){if(e&&e.code==="invalid_argument")acc.canSave=false}
+ syncing=false;
+}
+async function pullState(){
+ try{const s=await acc.db.doc("data/users/"+acc.uid+"/state").get();
+  if(s.exists){const d=s.data();if((d.at||0)>load(K.at,0)){SYNC.forEach(k=>{const v=d[k.split(".")[1]];try{if(v!=null)localStorage.setItem(k,JSON.stringify(v))}catch(e){}});try{localStorage.setItem(K.at,JSON.stringify(d.at))}catch(e){}refresh()}else if(load(K.at,0)>(d.at||0))queueSync()}
+  else if(!s.metadata.fromCache&&load(K.at,0))queueSync();
+ }catch(e){}
+}
+const hasPro=()=>acc.admin||acc.pro;
+const ROLE={admin:"Quản trị",vip:"★ VIP",std:"Thông thường"};
+const role=()=>acc.admin?"admin":acc.pro?"vip":"std";
+function drawAcct(){
+ const a=$("acct");a.innerHTML="";
+ if(!acc.ready){a.textContent="Đang kiểm tra tài khoản…";}
+ else if(!acc.auth){a.textContent="Chưa kết nối máy chủ";}
+ else if(!acc.uid){const b=document.createElement("button");b.textContent="Đăng nhập bằng Google";b.onclick=signIn;a.appendChild(b)}
+ else{const n=document.createElement("span");n.textContent=acc.name||"Học sinh";a.appendChild(n);
+  const r=role(),t=document.createElement("span");t.className="role "+r;t.textContent=ROLE[r];a.appendChild(t);
+  const o=document.createElement("button");o.className="out";o.textContent="Đăng xuất";o.onclick=()=>acc.auth.signOut();a.appendChild(o)}
+ $("navAdmin").hidden=!acc.admin;
+}
+function refresh(){drawAcct();if(cur==="home")drawHome();if(cur==="vip")drawVip();if(cur==="admin")drawAdmin();if(cur==="practice")drawPractice()}
+async function signIn(){
+ const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+ try{await acc.auth.signInWithPopup(p)}
+ catch(e){const c=e&&e.code||"";
+  if(c==="auth/popup-blocked"||c==="auth/operation-not-supported-in-this-environment"){try{await acc.auth.signInWithRedirect(p)}catch(e2){}}
+  else if(c!=="auth/popup-closed-by-user"&&c!=="auth/cancelled-popup-request")$("acct").title="Chưa đăng nhập được: "+c;}
+}
+function subscribeVip(){
+ if(vipUnsub){vipUnsub();vipUnsub=null}
+ const q=hasPro()?acc.db.collection("vip"):acc.db.collection("vip").where("tier","==","free");
+ vipUnsub=q.onSnapshot(s=>{vipErr="";vipExams=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(cur==="vip")drawVip();if(cur==="admin")drawAdmin()},e=>{vipErr="Không tải được danh sách đề lúc này.";if(cur==="vip")drawVip()});
+}
+function initAccount(){
+ const C=window.FIREBASE_CONFIG;
+ if(!window.firebase||!C||!C.apiKey||/DAN_/.test(C.apiKey)){acc.ready=true;refresh();return}
+ try{firebase.initializeApp(C);acc.auth=firebase.auth();acc.db=firebase.firestore()}catch(e){acc.auth=null;acc.db=null;acc.ready=true;refresh();return}
+ const ADM=(window.ADMIN_EMAILS||[]).map(x=>String(x).trim().toLowerCase());
+ acc.db.collection("bank").onSnapshot(s=>{bankLive=true;extra={groups:extra.groups||{},questions:s.docs.map(d=>Object.assign({},d.data(),{id:d.id}))};if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},()=>{});
+ acc.db.doc("meta/groups").onSnapshot(s=>{extra=Object.assign({},extra,{groups:s.exists?(s.data().groups||{}):{}})},()=>{});
+ acc.db.doc("stats/visits").onSnapshot(s=>{if(s.exists){const d=s.data();drawVisits(+d.total||0,+d.users||0)}},()=>{});
+ acc.auth.onAuthStateChanged(u=>{
+  subs.forEach(f=>f());subs=[];userDir=null;
+  acc.user=u;acc.uid=u?u.uid:null;acc.email=u&&u.email?u.email.toLowerCase():"";acc.name=u?(u.displayName||u.email||""):"";
+  acc.admin=!!(u&&u.emailVerified&&ADM.includes(acc.email));acc.pro=false;proIds=[];
+  acc.ready=true;acc.canSave=!!u;refresh();subscribeVip();
+  if(!u)return;
+  acc.db.doc("users/"+u.uid).set({name:acc.name,email:acc.email,last:Date.now()},{merge:true}).catch(()=>{});
+  subs.push(acc.db.doc("pro/"+u.uid).onSnapshot(s=>{const p=!!(s.exists&&s.data().pro===true);if(p!==acc.pro){acc.pro=p;subscribeVip()}refresh()},()=>{}));
+  pullState();countVisit();
+  if(acc.admin)subs.push(acc.db.collection("pro").onSnapshot(s=>{proIds=s.docs.filter(d=>d.data().pro===true).map(d=>d.id);if(cur==="admin")drawAdmin()},()=>{}));
+ });
+}
+let proIds=[],userDir=null;
+/* Lượt truy cập: visits/<id> đếm số lần mở app của từng người; tổng cộng dồn ở stats/visits */
+async function countVisit(){
+ const key="vsat12.counted."+acc.uid;
+ try{if(sessionStorage.getItem(key))return}catch(e){}
+ try{const ref=acc.db.doc("visits/"+acc.uid),s=await ref.get();
+  const isNew=!s.exists,n=isNew?0:(+s.data().n||0);await ref.set({n:n+1,last:Date.now()});
+  const inc=firebase.firestore.FieldValue.increment;
+  await acc.db.doc("stats/visits").set({total:inc(1),users:inc(isNew?1:0)},{merge:true});
+  try{sessionStorage.setItem(key,"1")}catch(e){}}catch(e){}
+}
+function drawVisits(t,u){const v=$("visits");v.hidden=false;v.innerHTML=`<span>Tổng lượt truy cập</span><b>${t.toLocaleString("vi-VN")}</b><span>từ ${u.toLocaleString("vi-VN")} tài khoản</span>`}
+
+/* ===== Tiện ích ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LET="ABCDEF";
+const math=el=>{try{renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false})}catch(e){}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmtNum=n=>String(Math.round(n*100)/100).replace(".",",");
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+
+/* ===== Chấm điểm ===== */
+function score(q,a){
+ if(a==null)return 0;
+ if(q.type==="tn")return a===q.key?PTS:0;
+ if(q.type==="tl"){const v=parseFloat(String(a).trim().replace(",","."));return isFinite(v)&&Math.abs(v-q.key)<1e-6?PTS:0}
+ const n=q.key.reduce((s,k,i)=>s+(a[i]!=null&&a[i]===k?1:0),0);
+ return n===4?PTS:n;
+}
+const answered=(q,a)=>a!=null&&(q.type==="ds"||q.type==="ghep"?a.some(x=>x!=null):String(a).trim()!=="");
+
+/* ===== Vẽ một câu hỏi ===== */
+function qHTML(q,a,opt){
+ const rev=opt.reveal, g=q.group?allG()[q.group]:null;
+ let h=`<div class="qhead"><span class="qno">${opt.label}</span><span class="tag">${TYPES[q.type]}</span><span class="tag">${esc(q.topic)}</span>`;
+ if(opt.flag!==undefined)h+=`<button class="chip flag" id="flagBtn" aria-pressed="${!!opt.flag}">${opt.flag?"Đã đánh dấu":"Đánh dấu xem lại"}</button>`;
+ h+=`</div>`;
+ if(g)h+=`<div class="gstem">${g}</div>`;
+ h+=`<div class="stem">${q.stem}</div>`;
+ if(q.type==="tn"){
+  h+=`<div class="opts">`+q.options.map((o,i)=>{let c="";if(rev){if(i===q.key)c="ok";else if(a===i)c="bad"}
+   return `<button class="opt ${c}" data-op="${i}" aria-pressed="${a===i}"><span class="L">${LET[i]}</span><span>${o}</span></button>`}).join("")+`</div>`;
+ }else if(q.type==="ds"){
+  const v=a||[];
+  h+=`<div class="ds">`+q.items.map((s,i)=>{const c=rev?(v[i]===q.key[i]?"ok":"bad"):"";
+   return `<div class="dsrow ${c}"><span><b>${"abcd"[i]})</b> ${s}${rev?` <span class="small">(Đáp án: ${q.key[i]?"Đúng":"Sai"})</span>`:""}</span><span class="tf"><button data-ds="${i}" data-v="1" aria-pressed="${v[i]===1}">Đúng</button><button data-ds="${i}" data-v="0" aria-pressed="${v[i]===0}">Sai</button></span></div>`}).join("")+`</div>`;
+ }else if(q.type==="ghep"){
+  const v=a||[];
+  h+=`<div class="mt"><div>`+q.items.map((s,i)=>{const c=rev?(v[i]===q.key[i]?"ok":"bad"):"";
+   return `<div class="mrow ${c}"><span><b>${i+1}.</b> ${s}${rev?` <span class="small">(Đáp án: ${LET[q.key[i]]})</span>`:""}</span><select data-gh="${i}" aria-label="Chọn kết quả cho ý ${i+1}"><option value="">–</option>${q.options.map((o,j)=>`<option value="${j}" ${v[i]===j?"selected":""}>${LET[j]}</option>`).join("")}</select></div>`}).join("")+
+   `</div><div class="mopts">`+q.options.map((o,j)=>`<div><b>${LET[j]}.</b> ${o}</div>`).join("")+`</div></div>`;
+ }else{
+  const c=rev?(score(q,a)?"ok":"bad"):"";
+  h+=`<div class="ta ${c}"><label class="small" for="taIn">Nhập đáp số (dùng dấu phẩy hoặc dấu chấm cho số thập phân)</label><br><input id="taIn" inputmode="decimal" autocomplete="off" value="${a==null?"":esc(a)}"></div>`;
+  if(rev)h+=`<p class="small" style="margin-top:8px">Đáp án: <b>${fmtNum(q.key)}</b></p>`;
+ }
+ if(rev){const s=score(q,a);h+=`<div class="sol"><p><b class="${s===PTS?"okt":"badt"}">${s===PTS?"Chính xác":s>0?"Đúng một phần":"Chưa đúng"}: ${s}/${PTS} điểm</b></p><p style="margin-top:6px"><b>Lời giải.</b> ${q.sol||"Chưa có lời giải."}</p></div>`}
+ return h;
+}
+function bindQ(box,q,get,set,locked){
+ box.onclick=e=>{
+  if(locked())return;
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.op!=null){set(+b.dataset.op)}
+  else if(b.dataset.ds!=null){const v=(get()||[null,null,null,null]).slice();const i=+b.dataset.ds,x=+b.dataset.v;v[i]=v[i]===x?null:x;set(v)}
+ };
+ box.onchange=e=>{
+  if(locked())return;
+  const s=e.target.closest("select[data-gh]");if(!s)return;
+  const v=(get()||[null,null,null,null]).slice();v[+s.dataset.gh]=s.value===""?null:+s.value;set(v,true);
+ };
+ box.oninput=e=>{if(locked())return;if(e.target.id==="taIn")set(e.target.value,true)};
+}
+
+/* ===== Điều hướng ===== */
+const views=["home","exam","result","practice","bank","vip","admin"];
+function go(v){
+ if(v==="admin"&&!acc.admin)v="home";
+ views.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
+ document.querySelectorAll("nav.top button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===v));
+ document.querySelector("nav.top").hidden=v==="exam";
+ cur=v;scrollTo(0,0);
+ if(v==="home")drawHome();if(v==="practice")drawPractice();if(v==="bank")drawBank();if(v==="vip")drawVip();if(v==="admin")drawAdmin();
+}
+let cur="home";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+
+/* ===== Hộp thoại ===== */
+function ask(t,body,yes,cb){$("dTitle").textContent=t;$("dBody").textContent=body;$("dYes").textContent=yes;const d=$("dlg");
+ $("dYes").onclick=()=>{d.close();cb()};$("dNo").onclick=()=>d.close();d.showModal()}
+
+/* ===== Trang chủ ===== */
+function drawHome(){
+ $("parts").innerHTML=BLUEPRINT.map(([t,n,c],i)=>`<div class="part"><b>Phần ${i+1}. ${TYPES[t]}</b><span>${n} câu</span><div class="bar"><i style="width:${n/9*100}%;background:${c}"></i></div><small>${["Mỗi câu 4 ý a, b, c, d","Có nhóm câu dùng chung dữ kiện","Ghép 4 ý với 6 phương án A–F","Điền đáp số vào ô trống"][i]}</small></div>`).join("");
+ const H=load(K.hist,[]);
+ const F=H.filter(h=>(h.max||150)===150);
+ const best=F.length?Math.max(...F.map(h=>h.score)):0, avg=F.length?F.reduce((s,h)=>s+h.score,0)/F.length:0;
+ const P=load(K.prac,{});const pDone=Object.values(P).reduce((s,t)=>s+t.n,0);
+ const miss=Object.keys(load(K.miss,{})).filter(id=>allQ().some(q=>q.id===id)).length;
+ $("stats").innerHTML=[[H.length,"bài thi đã nộp"],[F.length?Math.round(avg):"–","điểm TB đề 150 điểm"],[F.length?best:"–","điểm cao nhất"],[pDone,"câu đã luyện theo chủ đề"],[miss,"câu trong sổ lỗi sai"]]
+  .map(([v,l])=>`<div class="stat"><b>${v}</b><span class="small">${l}</span></div>`).join("");
+ const T={};TOPICS.forEach(t=>T[t]={g:0,m:0});
+ H.forEach(h=>Object.entries(h.topics||{}).forEach(([t,x])=>{if(T[t]){T[t].g+=x.g;T[t].m+=x.m}}));
+ Object.entries(P).forEach(([t,x])=>{if(T[t]){T[t].g+=x.g;T[t].m+=x.m}});
+ $("mastery").innerHTML=TOPICS.map(t=>{const p=T[t].m?Math.round(T[t].g/T[t].m*100):null;
+  return `<div class="tbar"><span>${t}</span><span>${p==null?"–":p+"%"}</span><div class="bar"><i style="width:${p||0}%;background:${p==null?"transparent":p<50?"var(--acc)":"var(--brand)"}"></i></div></div>`}).join("");
+ $("hist").innerHTML=H.length?H.slice().reverse().slice(0,8).map(h=>`<li><span>${esc(h.title||"Đề thi thử")}<br><span class="small">${esc(h.date)} · ${esc(h.mins)} phút</span></span><b>${h.score}/${h.max||150}</b></li>`).join(""):`<li><span class="small">Chưa có bài thi nào. Bấm “Thi đề mẫu số 01” hoặc vào Thư viện đề để chọn đề.</span></li>`;
+ $("bResume").hidden=!(exam&&!exam.done);
+ const d=load(K.date,"");$("examDate").value=d;drawCD();
+}
+function drawCD(){const v=$("examDate").value;if(!v){$("cdOut").textContent="";return}
+ const [y,m,dd]=v.split("-").map(Number);const n=Math.round((new Date(y,m-1,dd)-today())/864e5);
+ $("cdOut").innerHTML=n>0?`còn <strong>${n}</strong> ngày`:n===0?`<strong>Hôm nay thi, chúc em làm bài tốt!</strong>`:`đã qua ngày thi`}
+$("examDate").addEventListener("input",()=>{save(K.date,$("examDate").value);drawCD()});
+
+/* ===== Thi thử ===== */
+let exam=load(K.exam,null),tick=null;
+function buildExam(){
+ const Q=allQ(),ids=[];
+ BLUEPRINT.forEach(([t,n])=>{
+  const pool=Q.filter(q=>q.type===t),units=[],seen={};
+  pool.forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]=[];units.push(seen[q.group])}seen[q.group].push(q.id)}else units.push([q.id])});
+  let got=[];for(const u of shuffle(units)){if(got.length+u.length<=n)got=got.concat(u);if(got.length===n)break}
+  ids.push(...got);
+ });
+ return {ids,ans:{},flags:{},i:0,start:Date.now(),dur:DURATION,left:DURATION,done:false,title:"Đề tổng hợp ngẫu nhiên",key:"mau-ngau-nhien"};
+}
+function buildFixed(){const ids=[];BLUEPRINT.forEach(([t])=>BASE.filter(q=>q.type===t).forEach(q=>ids.push(q.id)));
+ return {ids,ans:{},flags:{},i:0,start:Date.now(),dur:DURATION,left:DURATION,done:false,title:"Đề thi mẫu số 01",key:"mau-01"}}
+function begin(make){
+ const fresh=()=>{exam=make();save(K.exam,exam);openExam()};
+ if(exam&&!exam.done)ask("Bắt đầu đề mới?","Em đang có một bài làm dở. Bắt đầu đề mới sẽ bỏ bài đó.","Làm đề mới",fresh);else fresh();
+}
+function startExam(){begin(buildExam)}
+function startVip(id){
+ const v=vipExams.find(x=>x.id===id);if(!v||(v.tier!=="free"&&!hasPro()))return;
+ const qs=(Array.isArray(v.questions)?v.questions:[]).filter(q=>!validQ(q)).map(q=>Object.assign({},q,{id:"vip:"+id+":"+q.id}));
+ if(!qs.length)return;
+ const order=[];BLUEPRINT.forEach(([t])=>qs.filter(q=>q.type===t).forEach(q=>order.push(q.id)));
+ const dur=Math.max(5,Math.min(180,+v.minutes||30))*60;
+ begin(()=>({ids:order,qs,groups:v.groups||{},vip:id,key:"lib:"+id,ans:{},flags:{},i:0,start:Date.now(),dur,left:dur,done:false,title:(v.tier==="free"?"":"VIP · ")+String(v.title||"Đề thi")}));
+}
+function openExam(){go("exam");drawExam();clearInterval(tick);let last=Date.now();
+ tick=setInterval(()=>{const now=Date.now();exam.left-=Math.round((now-last)/1000);last=now;if(exam.left<=0){exam.left=0;finish()}drawTimer();save(K.exam,exam)},1000);drawTimer()}
+function drawTimer(){const s=Math.max(0,exam.left);$("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");$("timer").classList.toggle("low",s<300)}
+function drawExam(){
+ const q=byId(exam.ids[exam.i]),box=$("qbox");
+ box.innerHTML=qHTML(q,exam.ans[q.id],{label:"Câu "+(exam.i+1),flag:!!exam.flags[q.id],reveal:exam.done});math(box);
+ const fb=$("flagBtn");if(fb)fb.onclick=e=>{e.stopPropagation();exam.flags[q.id]=!exam.flags[q.id];save(K.exam,exam);drawExam()};
+ bindQ(box,q,()=>exam.ans[q.id],(v,quiet)=>{exam.ans[q.id]=v;save(K.exam,exam);quiet?drawPal():drawExam()},()=>exam.done);
+ $("bPrev").disabled=exam.i===0;$("bNext").textContent=exam.i===exam.ids.length-1?(exam.done?"Xem kết quả":"Nộp bài"):"Câu sau";
+ $("bSubmit").textContent=exam.done?"Xem kết quả":"Nộp bài";$("timer").hidden=exam.done;
+ $("eTitle").textContent=(exam.done?"Xem lại: ":"")+(exam.title||"Đề thi thử V-SAT Toán");
+ drawPal();
+}
+function drawPal(){
+ let off=0,h="";
+ BLUEPRINT.forEach(([t],pi)=>{const ids=exam.ids.filter(id=>byId(id).type===t);if(!ids.length)return;
+  h+=`<h3>Phần ${pi+1}. ${TYPES[t]}</h3><div class="g">`+ids.map((id,k)=>{const n=off+k,q=byId(id),a=exam.ans[id];let c="";
+   if(exam.done){const s=score(q,a);c=s===PTS?"ok":s>0?"half":"bad"}else if(answered(q,a))c="done";
+   return `<button data-q="${n}" class="${c} ${n===exam.i?"cur":""} ${exam.flags[id]?"fl":""}" aria-label="Câu ${n+1}">${n+1}</button>`}).join("")+`</div>`;off+=ids.length});
+ $("pal").innerHTML=h;
+ const done=exam.ids.filter(id=>answered(byId(id),exam.ans[id])).length;
+ $("palSum").textContent=exam.done?"Xanh: đúng hết · Vàng: đúng một phần · Đỏ: sai":`Đã trả lời ${done}/${exam.ids.length} câu`;
+}
+$("pal").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b){exam.i=+b.dataset.q;save(K.exam,exam);drawExam();$("qbox").scrollIntoView({block:"nearest"})}});
+$("bPrev").onclick=()=>{if(exam.i>0){exam.i--;drawExam()}};
+$("bNext").onclick=()=>{if(exam.i<exam.ids.length-1){exam.i++;save(K.exam,exam);drawExam()}else $("bSubmit").click()};
+$("bSubmit").onclick=()=>{
+ if(exam.done){showResult();return}
+ const left=exam.ids.filter(id=>!answered(byId(id),exam.ans[id])).length;
+ ask("Nộp bài?",left?`Em còn ${left} câu chưa trả lời. Sau khi nộp sẽ không sửa được bài.`:"Em đã trả lời tất cả các câu. Sau khi nộp sẽ không sửa được bài.","Nộp bài",finish);
+};
+$("bStart").onclick=()=>begin(buildFixed);
+$("bResume").onclick=()=>{if(exam&&!exam.done)openExam()};
+
+function finish(){
+ clearInterval(tick);exam.done=true;
+ const topics={},parts={};let total=0;
+ exam.ids.forEach(id=>{const q=byId(id),s=score(q,exam.ans[id]);total+=s;
+  (topics[q.topic]=topics[q.topic]||{g:0,m:0}).g+=s;topics[q.topic].m+=PTS;
+  (parts[q.type]=parts[q.type]||{g:0,m:0}).g+=s;parts[q.type].m+=PTS});
+ const d=new Date();
+ exam.result={score:total,max:exam.ids.length*PTS,topics,parts,mins:Math.max(1,Math.round(((exam.dur||DURATION)-exam.left)/60))};
+ const H=load(K.hist,[]);H.push({date:d.toLocaleDateString("vi-VN"),score:total,max:exam.result.max,title:exam.title||"Đề thi thử V-SAT Toán",key:exam.key||"",mins:exam.result.mins,topics});save(K.hist,H.slice(-60));
+ const M=load(K.miss,{});exam.ids.forEach(id=>{if(id.startsWith("vip:"))return;if(score(byId(id),exam.ans[id])<PTS)M[id]=1;else delete M[id]});save(K.miss,M);
+ exam.i=0;save(K.exam,exam);showResult();
+}
+function showResult(){
+ const r=exam.result;go("result");
+ const p=r.score/r.max,C=2*Math.PI*82;
+ $("ring").innerHTML=`<circle cx="100" cy="100" r="82" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="18"/><circle cx="100" cy="100" r="82" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 100 100)"/><text x="100" y="100" text-anchor="middle" fill="#fff" font-size="46" font-weight="800" font-family="Be Vietnam Pro,sans-serif">${r.score}</text><text x="100" y="130" text-anchor="middle" fill="#fff" opacity=".8" font-size="17" font-family="Be Vietnam Pro,sans-serif">/ ${r.max} điểm</text>`;
+ $("rSub").textContent=`Hoàn thành trong ${r.mins} phút · quy đổi thang 10: ${fmtNum(r.score/r.max*10)}`;
+ $("rTitle").textContent=p>=.8?"Xuất sắc! Em đã nắm rất chắc kiến thức.":p>=.6?"Khá tốt! Còn vài chỗ cần ôn thêm.":p>=.4?"Đạt mức trung bình, cần ôn tập có trọng tâm.":"Cần ôn lại kiến thức nền tảng.";
+ $("rParts").innerHTML=BLUEPRINT.filter(([t])=>r.parts[t]).map(([t],i)=>{const x=r.parts[t];return `<div class="rp"><span>${TYPES[t]}</span><b>${x.g}/${x.m}</b><div class="bar"><i style="width:${x.g/x.m*100}%"></i></div></div>`}).join("");
+ const ts=Object.entries(r.topics).sort((a,b)=>a[1].g/a[1].m-b[1].g/b[1].m);
+ $("rTopics").innerHTML=ts.map(([t,x])=>{const q=Math.round(x.g/x.m*100);return `<div class="tbar"><span>${esc(t)}</span><span>${q}%</span><div class="bar"><i style="width:${q}%;background:${q<50?"var(--acc)":"var(--brand)"}"></i></div></div>`}).join("");
+ const weak=ts.filter(([,x])=>x.g/x.m<.6).map(([t])=>t);
+ $("rAdvice").innerHTML=weak.length?`<p>Em nên ưu tiên ôn: <b>${weak.map(esc).join(", ")}</b>.</p><p class="small" style="margin-top:8px">Vào mục Luyện tập, chọn đúng chủ đề này để làm lại và đọc lời giải từng câu.</p>`:`<p>Không có chủ đề nào dưới 60%. Em hãy làm thêm đề để giữ phong độ và rút ngắn thời gian làm bài.</p>`;
+}
+$("bReview").onclick=()=>{go("exam");drawExam()};
+
+/* ===== Luyện tập ===== */
+let pr={topic:"Tất cả",type:"all",list:[],i:0,ans:{},chk:{}};
+function drawPractice(){
+ const nm=Object.keys(load(K.miss,{})).filter(id=>allQ().some(q=>q.id===id)).length;
+ $("fTopic").innerHTML=["Tất cả","Sổ lỗi sai",...TOPICS].map(t=>`<button class="chip" data-t="${esc(t)}" aria-pressed="${pr.topic===t}">${esc(t)}${t==="Sổ lỗi sai"?` (${nm})`:""}</button>`).join("");
+ $("fType").innerHTML=[["all","Mọi dạng câu"],...Object.entries(TYPES)].map(([k,v])=>`<button class="chip" data-y="${k}" aria-pressed="${pr.type===k}">${v}</button>`).join("");
+ if(!pr.list.length)newPractice();else drawPQ();
+}
+function newPractice(){
+ const M=load(K.miss,{});
+ pr.list=shuffle(allQ().filter(q=>(pr.topic==="Tất cả"||q.topic===pr.topic||(pr.topic==="Sổ lỗi sai"&&M[q.id]))&&(pr.type==="all"||q.type===pr.type)).map(q=>q.id));pr.i=0;pr.ans={};pr.chk={};drawPQ();
+}
+function drawPQ(){
+ const box=$("pbox");
+ if(!pr.list.length){box.innerHTML=pr.topic==="Sổ lỗi sai"?`<p>Sổ lỗi sai đang trống. Câu nào em làm chưa đúng trong bài thi hoặc khi luyện tập sẽ tự vào đây, và tự ra khỏi sổ khi em làm lại đúng hoàn toàn.</p>`:`<p>Chưa có câu hỏi nào cho lựa chọn này. Thầy cô có thể nhập thêm ở mục Ngân hàng câu hỏi.</p>`;$("pInfo").textContent="";$("pScore").textContent="";["pPrev","pNext","pCheck"].forEach(i=>$(i).disabled=true);return}
+ const q=byId(pr.list[pr.i]),chk=!!pr.chk[q.id];
+ box.innerHTML=qHTML(q,pr.ans[q.id],{label:"Câu "+(pr.i+1),reveal:chk});math(box);
+ bindQ(box,q,()=>pr.ans[q.id],(v,quiet)=>{pr.ans[q.id]=v;if(!quiet)drawPQ()},()=>chk);
+ $("pInfo").textContent=`Câu ${pr.i+1}/${pr.list.length}`;
+ const c=Object.keys(pr.chk),g=c.reduce((s,id)=>s+score(byId(id),pr.ans[id]),0);
+ $("pScore").textContent=c.length?`Đã kiểm tra ${c.length} câu · đạt ${g}/${c.length*PTS} điểm`:"";
+ $("pPrev").disabled=pr.i===0;$("pNext").disabled=pr.i===pr.list.length-1;$("pCheck").disabled=chk;
+}
+$("fTopic").onclick=e=>{const b=e.target.closest("[data-t]");if(b){pr.topic=b.dataset.t;drawPractice();newPractice()}};
+$("fType").onclick=e=>{const b=e.target.closest("[data-y]");if(b){pr.type=b.dataset.y;drawPractice();newPractice()}};
+$("pPrev").onclick=()=>{pr.i--;drawPQ()};$("pNext").onclick=()=>{pr.i++;drawPQ()};
+$("pCheck").onclick=()=>{const q=byId(pr.list[pr.i]);if(pr.chk[q.id])return;pr.chk[q.id]=1;
+ const P=load(K.prac,{}),t=P[q.topic]=P[q.topic]||{g:0,m:0,n:0};const s=score(q,pr.ans[q.id]);t.g+=s;t.m+=PTS;t.n++;save(K.prac,P);
+ const M=load(K.miss,{});if(s<PTS)M[q.id]=1;else delete M[q.id];save(K.miss,M);drawPQ()};
+
+/* ===== Ngân hàng câu hỏi ===== */
+let bf="all";
+const SAMPLE={groups:{"nhom1":"Dữ kiện dùng chung cho các câu thuộc nhóm (có thể bỏ trống nếu không dùng)."},questions:[
+ {id:"gv-ds1",type:"ds",topic:"Hàm số – Đạo hàm",stem:"Cho hàm số $y=x^2-4x$.",items:["Hàm số nghịch biến trên $(-\\infty;2)$.","Giá trị nhỏ nhất bằng $-4$.","Đồ thị đi qua $O(0;0)$.","Hàm số đạt cực đại tại $x=2$."],key:[1,1,1,0],sol:"$y'=2x-4$..."},
+ {id:"gv-tn1",type:"tn",topic:"Mũ – Logarit",group:"nhom1",stem:"Giá trị của $\\log_3 9$ là",options:["$1$","$2$","$3$","$9$"],key:1,sol:"$\\log_3 9=2$."},
+ {id:"gv-gh1",type:"ghep",topic:"Tọa độ Oxyz",stem:"Ghép mỗi ý với kết quả đúng.",items:["Ý 1","Ý 2","Ý 3","Ý 4"],options:["A","B","C","D","E","F"],key:[0,1,2,3],sol:"..."},
+ {id:"gv-tl1",type:"tl",topic:"Xác suất",stem:"Tung hai đồng xu. Xác suất được hai mặt ngửa?",key:0.25,sol:"$\\frac14=0{,}25$."}
+]};
+function drawBank(){
+ $("sample").textContent=JSON.stringify(SAMPLE,null,1);
+ $("impCard").hidden=$("sampleCard").hidden=!acc.admin;
+ const Q=allQ();$("bankInfo").textContent=`Hiện có ${Q.length} câu: ${Object.entries(TYPES).map(([k,v])=>`${Q.filter(q=>q.type===k).length} câu ${v.toLowerCase()}`).join(", ")}. ${extra.questions.length} câu do thầy cô nhập. Câu hỏi mẫu do Claude biên soạn theo cấu trúc đề minh họa, thầy cô nên rà soát trước khi dùng cho học sinh.`;
+ $("bFilter").innerHTML=[["all","Tất cả"],...Object.entries(TYPES)].map(([k,v])=>`<button class="chip" data-b="${k}" aria-pressed="${bf===k}">${v}</button>`).join("");
+ const L=Q.filter(q=>bf==="all"||q.type===bf);
+ $("blist").innerHTML=L.map(q=>`<div class="bitem"><span class="k">${TYPES[q.type]}</span><div><div class="small">${esc(q.topic)}${q.id.startsWith("gv-")||extra.questions.includes(q)?" · thầy cô nhập":""}</div><div>${q.stem}</div></div></div>`).join("");
+ math($("blist"));
+}
+$("bFilter").onclick=e=>{const b=e.target.closest("[data-b]");if(b){bf=b.dataset.b;drawBank()}};
+$("bCopy").onclick=()=>{navigator.clipboard?.writeText(JSON.stringify(SAMPLE,null,1)).then(()=>{$("bCopy").textContent="Đã sao chép"},()=>{$("imp").value=JSON.stringify(SAMPLE,null,1)})};
+function validQ(q){
+ if(!q||typeof q.id!=="string"||!TYPES[q.type]||typeof q.stem!=="string"||typeof q.topic!=="string")return"thiếu id, type, topic hoặc stem";
+ if(q.type==="tn"&&!(Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(q.key)&&q.key>=0&&q.key<4))return"câu nhiều lựa chọn cần 4 options và key từ 0 đến 3";
+ if(q.type==="ds"&&!(Array.isArray(q.items)&&q.items.length===4&&Array.isArray(q.key)&&q.key.length===4&&q.key.every(k=>k===0||k===1)))return"câu đúng/sai cần 4 items và key gồm 4 số 0/1";
+ if(q.type==="ghep"&&!(Array.isArray(q.items)&&q.items.length===4&&Array.isArray(q.options)&&q.options.length===6&&Array.isArray(q.key)&&q.key.length===4&&q.key.every(k=>Number.isInteger(k)&&k>=0&&k<6)))return"câu ghép cần 4 items, 6 options và key gồm 4 số từ 0 đến 5";
+ if(q.type==="tl"&&typeof q.key!=="number")return"câu trả lời ngắn cần key là một số";
+ return"";
+}
+const ID_OK=/^[A-Za-z0-9_\-.~@+]{1,100}$/;
+async function writeBank(qs,gs,prog){
+ let n=0;for(const q of qs){if(BASE.some(b=>b.id===q.id))continue;await acc.db.doc("bank/"+q.id).set(Object.assign({},q));n++;if(prog)prog(n)}
+ if(gs&&Object.keys(gs).length){const cur=await acc.db.doc("meta/groups").get();const g=Object.assign({},cur.exists?cur.data().groups:{},gs);await acc.db.doc("meta/groups").set({groups:g})}
+ return n;
+}
+function checkQs(qs){for(const q of qs){const er=validQ(q)||(TOPICS.includes(q.topic)?"":"chủ đề phải là một trong: "+TOPICS.join("; "))||(ID_OK.test(q.id)?"":"mã câu chỉ gồm chữ không dấu, số, dấu gạch");if(er)return `Câu "${q&&q.id||"?"}": ${er}.`}return""}
+$("bImp").onclick=async()=>{
+ const m=$("impMsg");m.className="msg";
+ if(!acc.db||!acc.admin){m.classList.add("bad");m.textContent="Chỉ tài khoản Quản trị đã đăng nhập mới lưu được câu hỏi.";return}
+ let d;try{d=JSON.parse($("imp").value)}catch(e){m.classList.add("bad");m.textContent="Dữ liệu chưa đúng định dạng JSON: "+e.message;return}
+ const qs=Array.isArray(d)?d:d.questions||[];const gs=Array.isArray(d)?{}:d.groups||{};
+ if(!qs.length){m.classList.add("bad");m.textContent="Không tìm thấy câu hỏi nào trong dữ liệu.";return}
+ const er=checkQs(qs);if(er){m.classList.add("bad");m.textContent=er;return}
+ try{const n=await writeBank(qs,gs,k=>m.textContent=`Đang lưu ${k}/${qs.length} câu…`);m.classList.add("ok");m.textContent=`Đã lưu ${n} câu vào ngân hàng.`;$("imp").value="";pr.list=[]}
+ catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}
+};
+$("bClearImp").onclick=()=>{if(!acc.db||!acc.admin)return;ask("Xóa toàn bộ câu đã nhập?",`Sẽ xóa ${extra.questions.length} câu thầy cô đã nhập khỏi ngân hàng của app. Câu hỏi mẫu cài sẵn vẫn giữ nguyên. Nên xuất file Excel sao lưu trước.`,"Xóa",async()=>{for(const q of extra.questions.slice()){try{await acc.db.doc("bank/"+q.id).delete()}catch(e){}}pr.list=[]})};
+
+/* ===== Sao lưu / nhập Excel ===== */
+const XURL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+const needX=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const t=document.createElement("script");t.src=XURL;t.onload=ok;t.onerror=()=>no(new Error("Không tải được thư viện Excel"));document.head.appendChild(t)});
+const HQ=["Mã câu","Thuộc đề","Dạng","Chủ đề","Nhóm dữ kiện","Đề bài","Ý 1","Ý 2","Ý 3","Ý 4","PA A","PA B","PA C","PA D","PA E","PA F","Đáp án","Lời giải"];
+const HD=["Mã đề","Tên đề","Mô tả","Số phút","Loại (VIP/Mẫu)"];
+const HG=["Mã nhóm","Thuộc đề","Nội dung"];
+function qRow(q,ex){const it=q.items||[],op=q.options||[];let k;
+ if(q.type==="ds")k=q.key.map(x=>x?"Đ":"S").join(",");else if(q.type==="tn")k=LET[q.key];else if(q.type==="ghep")k=q.key.map(x=>LET[x]).join(",");else k=q.key;
+ return [q.id,ex||"",TYPES[q.type],q.topic,q.group||"",q.stem,it[0]||"",it[1]||"",it[2]||"",it[3]||"",op[0]||"",op[1]||"",op[2]||"",op[3]||"",op[4]||"",op[5]||"",k,q.sol||""]}
+async function exportXlsx(){
+ const m=$("xMsg");m.className="msg";m.textContent="Đang tạo file…";
+ try{await needX();
+  const rows=[HQ];BASE.concat(extra.questions).forEach(q=>rows.push(qRow(q,"")));
+  vipExams.forEach(v=>(v.questions||[]).forEach(q=>rows.push(qRow(q,v.id))));
+  const dr=[HD].concat(vipExams.map(v=>[v.id,v.title||"",v.desc||"",+v.minutes||30,isVip(v)?"VIP":"Mẫu"]));
+  const gr=[HG];Object.entries(Object.assign({},GROUPS,extra.groups)).forEach(([k,t])=>gr.push([k,"",t]));vipExams.forEach(v=>Object.entries(v.groups||{}).forEach(([k,t])=>gr.push([k,v.id,t])));
+  const guide=[["HƯỚNG DẪN NHẬP FILE"],["Sheet CauHoi: mỗi dòng một câu. Thuộc đề để trống = câu thuộc ngân hàng; ghi mã đề = câu thuộc đề đó (đề phải có trong sheet DeThi)."],["Dạng: Đúng/Sai, Nhiều lựa chọn, Ghép cặp, Trả lời ngắn."],["Chủ đề: "+TOPICS.join("; ")],["Đúng/Sai: điền 4 mệnh đề vào Ý 1–4, Đáp án dạng Đ,S,Đ,S."],["Nhiều lựa chọn: điền PA A–D, Đáp án là một chữ cái, ví dụ B."],["Ghép cặp: 4 ý ở Ý 1–4, 6 phương án ở PA A–F, Đáp án dạng C,B,D,A (theo thứ tự ý 1 đến 4)."],["Trả lời ngắn: Đáp án là một số, ví dụ 0,44."],["Công thức viết LaTeX trong cặp dấu $…$. Mã câu, mã đề chỉ dùng chữ không dấu, số, dấu gạch."],["Câu mẫu cài sẵn (ds1…tl5) nhập lại sẽ được bỏ qua. Câu hoặc đề trùng mã sẽ được ghi đè."]];
+  const wb=XLSX.utils.book_new();
+  [["CauHoi",rows],["DeThi",dr],["NhomDuKien",gr],["HuongDan",guide]].forEach(([n,a])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=a[0].map((_,i)=>({wch:n==="HuongDan"?110:(i===5||i===17||i===2&&n==="NhomDuKien")?60:16}));XLSX.utils.book_append_sheet(wb,ws,n)});
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const url=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  const lnk=document.createElement("a");lnk.href=url;lnk.download=`vsat-toan-sao-luu-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.xlsx`;document.body.appendChild(lnk);lnk.click();lnk.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  m.classList.add("ok");m.textContent=`Đã xuất ${rows.length-1} câu và ${vipExams.length} đề.`;
+ }catch(e){m.classList.add("bad");m.textContent=e&&e.code==="declined"?"Thầy đã hủy tải file.":"Chưa xuất được: "+((e&&e.message)||"lỗi không rõ")}
+}
+const cell=v=>v==null?"":String(v).trim();
+const TYPEBY={};Object.entries(TYPES).forEach(([k,v])=>{TYPEBY[k]=k;TYPEBY[v.toLowerCase()]=k});
+function parseRow(r,i){
+ const g=h=>cell(r[h]);const type=TYPEBY[g("Dạng").toLowerCase()];const id=g("Mã câu");
+ if(!id)return {err:`Dòng ${i}: thiếu Mã câu.`};if(!type)return {err:`Dòng ${i} (${id}): Dạng không hợp lệ.`};
+ const q={id,type,topic:g("Chủ đề"),stem:g("Đề bài"),sol:g("Lời giải")};if(g("Nhóm dữ kiện"))q.group=g("Nhóm dữ kiện");
+ const k=g("Đáp án"),parts=k.split(/[,;\s]+/).filter(Boolean);
+ if(type==="ds"){q.items=[1,2,3,4].map(n=>g("Ý "+n));q.key=parts.map(x=>/^(đ|d|đúng|dung|1|true)$/i.test(x)?1:/^(s|sai|0|false)$/i.test(x)?0:-1)}
+ else if(type==="tn"){q.options="ABCD".split("").map(c=>g("PA "+c));q.key=LET.indexOf(k.toUpperCase())}
+ else if(type==="ghep"){q.items=[1,2,3,4].map(n=>g("Ý "+n));q.options="ABCDEF".split("").map(c=>g("PA "+c));q.key=parts.map(x=>LET.indexOf(x.toUpperCase()))}
+ else q.key=parseFloat(k.replace(",","."));
+ if(type==="tl"&&!isFinite(q.key))return {err:`Dòng ${i} (${id}): Đáp án phải là số.`};
+ const er=checkQs([q]);if(er)return {err:`Dòng ${i}: ${er}`};
+ return {q,ex:g("Thuộc đề")};
+}
+async function importXlsx(file){
+ const m=$("xMsg");m.className="msg";m.textContent="Đang đọc file…";
+ try{await needX();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  const sh=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:false}):[];
+  const QR=wb.Sheets.CauHoi?sh("CauHoi"):XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:false});
+  const errs=[],bank=[],byEx={};
+  QR.forEach((r,i)=>{if(!cell(r["Mã câu"])&&!cell(r["Đề bài"]))return;const p=parseRow(r,i+2);if(p.err)errs.push(p.err);else if(p.ex)(byEx[p.ex]=byEx[p.ex]||[]).push(p.q);else bank.push(p.q)});
+  const exams={};sh("DeThi").forEach((r,i)=>{const id=cell(r["Mã đề"]);if(!id)return;if(!ID_OK.test(id)){errs.push(`DeThi dòng ${i+2}: mã đề không hợp lệ.`);return}
+   exams[id]={title:cell(r["Tên đề"])||id,desc:cell(r["Mô tả"]),minutes:+cell(r["Số phút"])||30,tier:/vip/i.test(cell(r["Loại (VIP/Mẫu)"]))?"vip":"free",groups:{},questions:[]}});
+  Object.keys(byEx).forEach(ex=>{if(!exams[ex])errs.push(`Đề "${ex}" có câu hỏi nhưng chưa có dòng trong sheet DeThi.`);else exams[ex].questions=byEx[ex]});
+  const bg={};sh("NhomDuKien").forEach(r=>{const k=cell(r["Mã nhóm"]),ex=cell(r["Thuộc đề"]),t=cell(r["Nội dung"]);if(!k)return;if(!ID_OK.test(k)){errs.push(`Mã nhóm "${k}" không hợp lệ.`);return}if(ex){if(exams[ex])exams[ex].groups[k]=t}else if(!GROUPS[k])bg[k]=t});
+  Object.entries(exams).forEach(([id,e])=>{if(!e.questions.length)errs.push(`Đề "${id}" chưa có câu hỏi nào.`)});
+  if(errs.length){m.classList.add("bad");m.textContent=`File có ${errs.length} lỗi, chưa nhập gì. `+errs.slice(0,6).join(" ")+(errs.length>6?" …":"");return}
+  const nb=bank.filter(q=>!BASE.some(b=>b.id===q.id)).length,ne=Object.keys(exams).length;
+  if(!nb&&!ne){m.classList.add("bad");m.textContent="File không có câu hỏi mới nào để nhập.";return}
+  m.textContent="";
+  ask("Nhập dữ liệu từ file?",`Sẽ thêm hoặc cập nhật ${nb} câu trong ngân hàng và ${ne} đề thi (${Object.values(exams).reduce((s,e)=>s+e.questions.length,0)} câu). Câu và đề trùng mã sẽ được ghi đè.`,"Nhập",async()=>{
+   try{const n=await writeBank(bank,bg,k=>m.textContent=`Đang lưu câu ${k}/${nb}…`);
+    let j=0;for(const [id,e] of Object.entries(exams)){m.textContent=`Đang lưu đề ${++j}/${ne}…`;await acc.db.doc("vip/"+id).set(Object.assign({at:Date.now()},e))}
+    m.classList.add("ok");m.textContent=`Đã nhập ${n} câu vào ngân hàng và ${ne} đề thi.`;pr.list=[]}
+   catch(e){m.classList.add("bad");m.textContent="Nhập dở dang, có lỗi: "+((e&&e.message)||"lỗi không rõ")+". Thầy có thể nhập lại file, dữ liệu trùng mã sẽ được ghi đè."}
+  });
+ }catch(e){m.classList.add("bad");m.textContent="Không đọc được file: "+((e&&e.message)||"lỗi không rõ")}
+}
+async function migrateLocal(){const m=$("xMsg");m.className="msg";
+ try{const n=await writeBank(localExtra.questions,localExtra.groups,k=>m.textContent=`Đang chuyển ${k}/${localExtra.questions.length} câu…`);localExtra={groups:{},questions:[]};save(K.extra,localExtra);m.classList.add("ok");m.textContent=`Đã chuyển ${n} câu lên ngân hàng của app.`;drawAdmin()}
+ catch(e){m.classList.add("bad");m.textContent="Chưa chuyển được: "+((e&&e.message)||"lỗi không rõ")}}
+
+/* ===== Đề VIP ===== */
+const isVip=v=>v.tier!=="free";
+let libCat="mau",libF="all";
+function libItems(cat){
+ if(cat==="mau")return [
+  {key:"mau-01",std:"fixed",title:"Đề thi mẫu số 01",desc:"Đề cố định 25 câu theo đúng cấu trúc đề minh họa V-SAT.",minutes:90,n:25},
+  {key:"mau-ngau-nhien",std:"random",title:"Đề tổng hợp ngẫu nhiên",desc:"25 câu rút ngẫu nhiên từ ngân hàng, mỗi lần làm là một đề khác.",minutes:90,n:25}
+ ].concat(vipExams.filter(v=>!isVip(v)).map(v=>Object.assign({key:"lib:"+v.id,n:(v.questions||[]).length},v)));
+ return vipExams.filter(isVip).map(v=>Object.assign({key:"lib:"+v.id,n:(v.questions||[]).length},v));
+}
+function status(key){
+ const H=load(K.hist,[]).filter(h=>h.key===key);
+ if(exam&&!exam.done&&exam.key===key)return {s:"doing",H};
+ return {s:H.length?"done":"todo",H};
+}
+function card(v,tier){
+ const ok=tier==="free"||hasPro(),st=status(v.key);
+ const badge=tier==="free"?`<span class="badge free">ĐỀ MẪU</span>`:`<span class="badge vip">★ VIP</span>`;
+ const stl={todo:`<span class="st todo">Chưa thi</span>`,doing:`<span class="st doing">Đang làm dở</span>`,done:`<span class="st done">✓ Đã thi</span>`}[st.s];
+ let res="";if(st.s==="done"||st.H.length){const best=st.H.reduce((m,h)=>h.score>m.score?h:m,st.H[0]);const last=st.H[st.H.length-1];
+  res=`<p class="res">Điểm cao nhất <b>${esc(best.score)}/${esc(best.max||150)}</b> · ${st.H.length} lần làm · lần gần nhất ${esc(last.date)}</p>`}
+ const label=!ok?"Cần tài khoản VIP":st.s==="doing"?"Làm tiếp":st.s==="done"?"Thi lại":"Vào thi";
+ const data=v.std?`data-std="${v.std}"`:`data-vip="${esc(v.id)}"`;
+ const cls=!ok?"alt":st.s==="doing"?"acc":st.s==="done"?"alt":(tier==="free"?"":"acc");
+ return `<div class="vcard ${tier} ${ok?"":"lock"} ${st.s==="done"?"isdone":""}"><div class="meta">${badge}${stl}<span class="tag">${esc(v.n)} câu</span><span class="tag">${esc(+v.minutes||30)} phút</span></div><h3>${esc(v.title||"Đề thi")}</h3><p class="small">${esc(v.desc||"")}</p>${res}<button class="btn ${cls}" ${data} data-st="${st.s}" ${ok?"":"disabled"}>${label}</button></div>`;
+}
+function drawVip(){
+ const st=$("vipStatus"),lk=$("vipLock");
+ if(!acc.ready)st.textContent="Đang kiểm tra tài khoản…";
+ else if(!acc.uid)st.textContent="Em đang dùng app ở chế độ khách: làm được đề thi mẫu, đề VIP cần đăng nhập.";
+ else st.innerHTML=`<span class="role ${role()}">${ROLE[role()]}</span> `+(acc.admin?"Tài khoản quản trị: xem và làm được mọi đề.":acc.pro?"Tài khoản VIP: đã mở khóa toàn bộ đề VIP.":"Tài khoản thông thường: làm được mọi đề thi mẫu.");
+ const cnt=c=>{const L=libItems(c);return [L.length,L.filter(v=>status(v.key).s==="done").length]};
+ const [m1,m2]=cnt("mau"),[v1,v2]=cnt("vip");
+ $("cats").innerHTML=`<button class="cat" data-cat="mau" aria-pressed="${libCat==="mau"}"><b>Đề thi mẫu</b><small>${m1} đề · em đã thi ${m2}, còn ${m1-m2} đề chưa thi</small></button>`+
+  `<button class="cat vipc" data-cat="vip" aria-pressed="${libCat==="vip"}"><b>★ Đề thi VIP</b><small>${hasPro()?`${v1} đề · `:""}${hasPro()?`em đã thi ${v2}, còn ${v1-v2} đề chưa thi`:"dành cho tài khoản VIP"}</small></button>`;
+ const tier=libCat==="mau"?"free":"vip";
+ $("libBand").className="band "+(tier==="vip"?"libvip":"freeband");
+ $("libBadge").innerHTML=tier==="free"?`<span class="badge free">ĐỀ MẪU</span>`:`<span class="badge vip">★ VIP</span>`;
+ $("libTitle").textContent=tier==="free"?"Tất cả đề thi mẫu":"Tất cả đề thi VIP";
+ $("libFilter").innerHTML=[["all","Tất cả"],["todo","Chưa thi"],["done","Đã thi"]].map(([k,l])=>`<button class="chip" data-lf="${k}" aria-pressed="${libF===k}">${l}</button>`).join("");
+ lk.hidden=tier==="free"||!acc.ready||hasPro();
+ lk.innerHTML=!acc.uid?`<h3>Cần đăng nhập để vào đề VIP</h3><p style="margin-top:8px">Em hãy bấm nút <b>Đăng nhập bằng Google</b> ở góc trên. Nếu đang mở link trong Zalo hoặc Facebook, em chọn “Mở bằng trình duyệt” (Chrome, Safari) rồi đăng nhập.</p>`
+  :`<h3>Đề VIP dành cho tài khoản VIP</h3><p style="margin-top:8px">Tài khoản của em đang là loại Thông thường. Em hãy báo thầy cô để được nâng cấp lên VIP; khi thầy cô nâng cấp, mục này tự mở khóa, không cần tải lại.</p>`;
+ const L=$("libList");
+ if(tier==="vip"&&vipErr){L.innerHTML=`<p>${esc(vipErr)}</p>`;return}
+ if(tier==="vip"&&!acc.db){L.innerHTML=acc.ready?`<p class="small">App chưa kết nối được máy chủ nên chưa hiện danh sách đề VIP.</p>`:"";return}
+ const items=libItems(libCat).filter(v=>{const s=status(v.key).s;return libF==="all"||(libF==="done"?s==="done":s!=="done")});
+ L.innerHTML=items.length?items.map(v=>card(v,tier)).join(""):`<p class="small">${libF==="all"?(tier==="vip"?"Chưa có đề VIP nào.":"Chưa có đề nào."):libF==="done"?"Em chưa thi đề nào trong mục này.":"Em đã thi hết các đề trong mục này. Giỏi lắm!"}</p>`;
+}
+$("cats").onclick=e=>{const b=e.target.closest("[data-cat]");if(b){libCat=b.dataset.cat;libF="all";drawVip()}};
+$("libFilter").onclick=e=>{const b=e.target.closest("[data-lf]");if(b){libF=b.dataset.lf;drawVip()}};
+$("libList").onclick=e=>{const b=e.target.closest("button[data-st]");if(!b)return;
+ if(b.dataset.st==="doing"&&exam&&!exam.done){openExam();return}
+ if(b.dataset.std==="fixed")begin(buildFixed);else if(b.dataset.std==="random")begin(buildExam);else if(b.dataset.vip)startVip(b.dataset.vip)};
+
+/* ===== Quản trị ===== */
+async function loadUsers(){if(userDir)return userDir;const out={};try{const s=await acc.db.collection("users").get();s.docs.forEach(d=>out[d.id]=d.data())}catch(e){}userDir=out;return out}
+const uLabel=u=>u?((u.name||"Người dùng")+(u.email?" ("+u.email+")":"")):"Người dùng";
+async function names(ids){const out={};if(!acc.db||!ids.length)return out;const U=await loadUsers();ids.forEach(id=>out[id]=uLabel(U[id]));return out}
+function uRow(id,name){const d=document.createElement("div");d.className="urow";
+ const on=proIds.includes(id),me=id===acc.uid&&acc.admin;
+ const s=document.createElement("span");s.textContent=name+" ";const tg=document.createElement("span");const r=me?"admin":on?"vip":"std";tg.className="role "+r;tg.textContent=ROLE[r];s.appendChild(tg);d.appendChild(s);
+ if(me)return d;
+ const g=document.createElement("span");g.className="seg";g.setAttribute("role","group");g.setAttribute("aria-label","Loại tài khoản của "+name);
+ [["std","Thông thường",!on],["vip","★ VIP",on]].forEach(([k,l,p])=>{const b=document.createElement("button");b.textContent=l;b.className=k==="vip"?"v":"";b.setAttribute("aria-pressed",p);b.dataset.pid=id;b.dataset.to=k;g.appendChild(b)});
+ d.appendChild(g);return d}
+async function drawUsers(q){
+ const box=$("uRes");if(!acc.db||!acc.admin)return;
+ const U=await loadUsers(),k=(q||"").trim().toLowerCase();
+ const hits=Object.entries(U).map(([id,u])=>({id,name:uLabel(u)})).filter(h=>!k||h.name.toLowerCase().includes(k)).sort((x,y)=>x.name.localeCompare(y.name,"vi"));
+ box.innerHTML="";if(!hits.length){box.innerHTML=`<p class="small" style="margin-top:8px">Không tìm thấy ai. Học sinh cần mở app và đăng nhập bằng Google ít nhất một lần thì mới hiện ở đây.</p>`;return}
+ hits.slice(0,30).forEach(h=>{if(h&&h.id)box.appendChild(uRow(h.id,h.name||"Người dùng"))});
+}
+async function drawAdmin(){
+ if(!acc.admin)return;
+ const pl=$("proList"),nm=await names(proIds);pl.innerHTML="";
+ $("vipN").textContent=`(${proIds.length})`;if(!proIds.length)pl.innerHTML=`<p class="small" style="margin-top:8px">Chưa có tài khoản VIP nào.</p>`;
+ proIds.forEach(id=>pl.appendChild(uRow(id,nm[id])));
+ const ns=vipExams.reduce((t,v)=>t+(v.questions||[]).length,0);
+ $("dataStats").innerHTML=[[BASE.length,"câu mẫu cài sẵn"],[extra.questions.length,"câu thầy cô thêm"],[vipExams.length,"đề thi"],[ns,"câu trong các đề"]].map(([n,l])=>`<span><b>${n}</b>${l}</span>`).join("");
+ const lm=$("bMigrate");lm.hidden=!localExtra.questions.length;lm.textContent=`Chuyển ${localExtra.questions.length} câu đang lưu trên trình duyệt này lên app`;
+ const va=$("vipAdminList");va.innerHTML=vipExams.length?"":`<p class="small" style="margin-top:8px">Chưa có đề VIP.</p>`;
+ vipExams.forEach(v=>{const d=document.createElement("div");d.className="urow";const s=document.createElement("span");s.innerHTML=(isVip(v)?`<span class="badge vip">★ VIP</span> `:`<span class="badge free">ĐỀ MẪU</span> `)+esc(`${v.title||v.id} · ${(v.questions||[]).length} câu`);d.appendChild(s);
+  const b=document.createElement("button");b.className="btn alt";b.textContent="Xóa đề";b.dataset.vdel=v.id;d.appendChild(b);va.appendChild(d)});
+ if(!$("vipImp").value)$("vipImp").placeholder=JSON.stringify({id:"de-vip-02",title:"Đề VIP 02",desc:"Mô tả ngắn",minutes:45,groups:{},questions:SAMPLE.questions.slice(0,2)},null,1);
+}
+let uqT=null;
+$("uq").addEventListener("focus",()=>{userDir=null;drawUsers($("uq").value)});
+$("uq").addEventListener("input",()=>{clearTimeout(uqT);uqT=setTimeout(()=>drawUsers($("uq").value),250)});
+$("v-admin").addEventListener("click",async e=>{
+ const p=e.target.closest("[data-pid]");
+ if(p&&acc.db){p.disabled=true;const id=p.dataset.pid;
+  if(p.getAttribute("aria-pressed")==="true"){p.disabled=false;return}
+  try{if(p.dataset.to==="std")await acc.db.doc("pro/"+id).delete();else await acc.db.doc("pro/"+id).set({pro:true,at:Date.now()})}catch(err){p.textContent="Lỗi, thử lại"}
+  p.disabled=false;drawUsers($("uq").value);return}
+ const v=e.target.closest("[data-vdel]");
+ if(v&&acc.db){const id=v.dataset.vdel;ask("Xóa đề này?","Học sinh sẽ không còn thấy đề này. Kết quả các em đã làm vẫn giữ trong lịch sử.","Xóa đề",()=>acc.db.doc("vip/"+id).delete().catch(()=>{}))}
+});
+$("bExport").onclick=exportXlsx;
+$("xFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f&&acc.db&&acc.admin)importXlsx(f)};
+$("bMigrate").onclick=migrateLocal;
+$("bVipAdd").onclick=async()=>{
+ const m=$("vipMsg");m.className="msg";
+ let d;try{d=JSON.parse($("vipImp").value)}catch(e){m.classList.add("bad");m.textContent="Dữ liệu chưa đúng định dạng JSON: "+e.message;return}
+ const qs=d&&Array.isArray(d.questions)?d.questions:[];
+ if(!d||!d.title||!qs.length){m.classList.add("bad");m.textContent="Cần có title và ít nhất một câu trong questions.";return}
+ for(const q of qs){const er=validQ(q)||(TOPICS.includes(q.topic)?"":"chủ đề không hợp lệ");if(er){m.classList.add("bad");m.textContent=`Câu "${q&&q.id||"?"}": ${er}.`;return}}
+ const id=String(d.id||d.title).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||("de-"+Date.now());
+ try{await acc.db.doc("vip/"+id).set({title:String(d.title),tier:$("vipTier").checked?"vip":"free",desc:String(d.desc||""),minutes:+d.minutes||30,groups:d.groups||{},questions:qs,at:Date.now()});
+  m.classList.add("ok");m.textContent=`Đã lưu ${$("vipTier").checked?"đề VIP":"đề thi mẫu"} "${d.title}" với ${qs.length} câu.`;$("vipImp").value=""}
+ catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}
+};
+
+/* ===== Khởi động ===== */
+if(exam&&exam.done&&!exam.result)exam=null;
+if(exam&&!exam.ids.every(byId))exam=null;
+drawHome();drawAcct();initAccount();
+}
+</script>
+</body>
+</html>

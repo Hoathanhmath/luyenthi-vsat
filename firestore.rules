@@ -1,0 +1,60 @@
+rules_version = '2';
+// Quy tắc bảo mật cho app luyện thi V-SAT.
+// Sửa email ở dòng ADMIN cho trùng với file firebase-config.js, rồi dán toàn bộ vào
+// Firebase Console > Firestore Database > Rules > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          "email-cua-thay@gmail.com"   // ADMIN: Gmail của thầy cô, cách nhau bằng dấu phẩy
+        ];
+    }
+    function proDoc() { return /databases/$(database)/documents/pro/$(request.auth.uid); }
+    function isVip() {
+      return isAdmin() || (signedIn() && exists(proDoc()) && get(proDoc()).data.get("pro", false) == true);
+    }
+
+    // Câu hỏi thầy thêm và nhóm dữ kiện: ai cũng xem được, chỉ Quản trị sửa.
+    match /bank/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /meta/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Đề thi: đề mẫu (tier = "free") ai cũng xem; đề VIP chỉ VIP và Quản trị đọc được.
+    match /vip/{id} {
+      allow read: if resource.data.get("tier", "vip") == "free" || isVip();
+      allow write: if isAdmin();
+    }
+
+    // Danh sách VIP: học sinh chỉ xem được của mình, chỉ Quản trị nâng/hạ.
+    match /pro/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Danh bạ học sinh (tên, email) để Quản trị tìm và nâng VIP.
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Tiến độ làm bài của từng học sinh: chỉ chính em đó đọc/ghi.
+    match /data/users/{uid}/{doc} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Lượt truy cập.
+    match /visits/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    match /stats/visits {
+      allow read: if true;
+      allow create: if signedIn();
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["total", "users"])
+        && request.resource.data.total == resource.data.get("total", 0) + 1
+        && request.resource.data.get("users", 0) >= resource.data.get("users", 0)
+        && request.resource.data.get("users", 0) <= resource.data.get("users", 0) + 1;
+    }
+  }
+}
