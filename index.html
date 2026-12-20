@@ -9,6 +9,7 @@
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@1.6.0/dist/fonts.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -154,6 +155,8 @@ textarea{width:100%;min-height:220px;border-radius:14px;border:2px solid var(--l
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 
 /* account, VIP, admin */
+table.ltx{border-collapse:collapse;margin:8px 0}table.ltx td{border:1px solid var(--line);padding:4px 10px;vertical-align:top}
+.fig{display:inline-block;max-width:100%;background:#fff;color:#000;border-radius:8px;padding:6px;margin:6px 0;vertical-align:middle;line-height:0}.fig svg{max-width:100%;height:auto;display:block}img.fig{height:auto}.figerr{color:var(--bad);font-style:italic}
 .acct button{min-height:36px;padding:4px 12px;border-radius:999px;border:0;background:#fff;color:var(--brand2);font-weight:700}.acct button.out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
 .acct{font-size:14px;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;display:inline-flex;gap:8px;align-items:center}
 .pro,.role{font-weight:800;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap;display:inline-block}
@@ -409,6 +412,35 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
    <button class="btn alt" id="bMigrate" hidden></button>
   </div>
   <p class="msg" id="xMsg"></p>
+ </div>
+ <div class="card" style="margin-top:24px">
+  <h3>Nhập đề từ file LaTeX</h3>
+  <p class="small" style="margin:6px 0 12px">Chọn file đề (.tex) và file đáp án, lời giải (.tex). Nếu đáp án nằm chung trong file đề thì chỉ cần chọn file đề. App đọc được cách soạn bằng <code>\cau{…}</code> với môi trường <code>dungsai</code>, lệnh <code>\pa{A}{B}{C}{D}</code>, bảng ghép nối (Nội dung 1, Nội dung 2), dòng “Trả lời:”, nhóm “Đọc nội dung sau và trả lời các câu hỏi từ … đến …”, và gói ex_test (<code>\choice</code>, <code>\choiceTF</code>, <code>\shortans</code>, <code>\loigiai</code>). Hình vẽ TikZ (cả bảng biến thiên tkz-tab, đồ thị pgfplots) được app tự vẽ thành hình. Ảnh chèn bằng <code>\includegraphics</code> thì thầy cô chọn thêm các file ảnh ở nút 3 (dạng PNG hoặc JPG, đặt đúng tên như trong file .tex).</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+   <label class="btn alt" for="texDe" style="display:inline-flex;align-items:center">1. Chọn file đề</label><input type="file" id="texDe" accept=".tex,.txt" hidden>
+   <label class="btn alt" for="texDa" style="display:inline-flex;align-items:center">2. Chọn file đáp án</label><input type="file" id="texDa" accept=".tex,.txt" hidden>
+   <label class="btn alt" for="texImg" style="display:inline-flex;align-items:center">3. Chọn ảnh (nếu có)</label><input type="file" id="texImg" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+   <button class="btn" id="texRead">Đọc file</button>
+  </div>
+  <p class="small" id="texNames" style="margin-top:8px">Chưa chọn file.</p>
+  <p class="msg" id="texMsg"></p>
+  <div id="texWork" hidden style="position:absolute;left:-10000px;top:0;width:900px"></div>
+  <div id="texPrev" hidden>
+   <div class="two" style="margin-top:10px">
+    <label class="small">Tên đề<input id="texTitle" style="width:100%"></label>
+    <label class="small">Mã đề (chữ không dấu, số, dấu gạch)<input id="texId" style="width:100%"></label>
+    <label class="small">Mô tả<input id="texDesc" style="width:100%"></label>
+    <label class="small">Số phút<input id="texMin" type="number" min="5" max="180" style="width:100%"></label>
+   </div>
+   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px"><input type="checkbox" id="texVip" checked style="width:22px;height:22px"> <span><span class="badge vip">★ VIP</span> Chỉ tài khoản VIP được làm (bỏ chọn để đưa vào mục Đề thi mẫu)</span></label>
+   <div id="texSum" class="small" style="margin-top:8px"></div>
+   <div style="overflow-x:auto;margin-top:10px"><table class="ltx" id="texTab"></table></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+    <label class="small" for="texSel">Xem trước câu</label><select id="texSel"></select>
+    <button class="btn" id="texSave">Lưu đề lên web</button>
+   </div>
+   <div id="texView" class="card" style="margin-top:12px;background:var(--bg)"></div>
+  </div>
  </div>
  </div></section>
 </main>
@@ -860,7 +892,8 @@ const needX=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const t=docu
 const HQ=["Mã câu","Thuộc đề","Dạng","Chủ đề","Nhóm dữ kiện","Đề bài","Ý 1","Ý 2","Ý 3","Ý 4","PA A","PA B","PA C","PA D","PA E","PA F","Đáp án","Lời giải"];
 const HD=["Mã đề","Tên đề","Mô tả","Số phút","Loại (VIP/Mẫu)"];
 const HG=["Mã nhóm","Thuộc đề","Nội dung"];
-function qRow(q,ex){const it=q.items||[],op=q.options||[];let k;
+function qRow(q,ex){return qRow0(q,ex).map(v=>typeof v==="string"&&v.length>32000?v.replace(/<span class="fig">[\s\S]*?<\/svg><\/span>/g,"[hình vẽ]").replace(/<img class="fig"[^>]*>/g,"[ảnh]").slice(0,32000):v)}
+function qRow0(q,ex){const it=q.items||[],op=q.options||[];let k;
  if(q.type==="ds")k=q.key.map(x=>x?"Đ":"S").join(",");else if(q.type==="tn")k=LET[q.key];else if(q.type==="ghep")k=q.key.map(x=>LET[x]).join(",");else k=q.key;
  return [q.id,ex||"",TYPES[q.type],q.topic,q.group||"",q.stem,it[0]||"",it[1]||"",it[2]||"",it[3]||"",op[0]||"",op[1]||"",op[2]||"",op[3]||"",op[4]||"",op[5]||"",k,q.sol||""]}
 async function exportXlsx(){
@@ -924,6 +957,269 @@ async function migrateLocal(){const m=$("xMsg");m.className="msg";
  try{const n=await writeBank(localExtra.questions,localExtra.groups,k=>m.textContent=`Đang chuyển ${k}/${localExtra.questions.length} câu…`);localExtra={groups:{},questions:[]};save(K.extra,localExtra);m.classList.add("ok");m.textContent=`Đã chuyển ${n} câu lên ngân hàng của app.`;drawAdmin()}
  catch(e){m.classList.add("bad");m.textContent="Chưa chuyển được: "+((e&&e.message)||"lỗi không rõ")}}
 
+/* ===== Nhập đề từ file LaTeX ===== */
+const TX={
+ strip(s){return s.replace(/\r/g,"").split("\n").map(l=>{let o="";for(let i=0;i<l.length;i++){if(l[i]==="\\"){o+=l[i]+(l[i+1]||"");i++;continue}if(l[i]==="%")break;o+=l[i]}return o}).join("\n")},
+ memo:new Map(),figs:[],imgs:[],pre:{pk:{},libs:[],add:[]},
+ body(src){if(TX.memo.has(src))return TX.memo.get(src);let s=TX.strip(src);const a=s.indexOf("\\begin{document}"),b=s.lastIndexOf("\\end{document}");
+  const pre=a<0?"":s.slice(0,a);TX.preamble(pre);s=s.slice(a<0?0:a+16,b<0?s.length:b);s=TX.prep(s);TX.memo.set(src,s);return s},
+ // gói và thư viện TikZ khai báo ở phần đầu file
+ preamble(p){const OK=["tkz-tab","pgfplots","tikz-3dplot","tikz-cd","circuitikz","chemfig","amsmath","amssymb","amsfonts","mathtools","cancel","bm","physics","mhchem","pgf-spectra"];
+  let m;const re=/\\usepackage\s*(\[[^\]]*\])?\s*\{([^}]*)\}/g;while((m=re.exec(p)))m[2].split(",").map(x=>x.trim()).forEach(x=>{if(OK.includes(x))TX.pre.pk[x]=m[1]?m[1].slice(1,-1):""});
+  const rl=/\\usetikzlibrary\s*\{([^}]*)\}/g;while((m=rl.exec(p)))m[1].split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!TX.pre.libs.includes(x))TX.pre.libs.push(x)});
+  (p.match(/^\s*\\(pgfplotsset|tikzset|tkzTabSetup)\b.*$/gm)||[]).forEach(l=>{if(!TX.pre.add.includes(l.trim()))TX.pre.add.push(l.trim())})},
+ // tách hình vẽ TikZ và ảnh ra trước khi chuyển chữ
+ prep(s){
+  s=s.replace(/\\immini\s*(\[[^\]]*\])?/g,"\\immini");
+  s=TX.cmd(s,"immini",(x,y)=>x+"\n\n"+y,2);
+  let i;while((i=s.indexOf("\\begin{tikzpicture}"))>=0){const e=s.indexOf("\\end{tikzpicture}",i);if(e<0)break;
+   TX.figs.push(s.slice(i,e+17));s=s.slice(0,i)+"\\TIKZFIG{"+(TX.figs.length-1)+"}"+s.slice(e+17)}
+  s=s.replace(/\\includegraphics\s*(\[[^\]]*\])?\s*\{([^}]*)\}/g,(_,o,n)=>{let px=0;const w=(o||"").match(/width\s*=\s*([\d.]*)\s*(cm|mm|in|pt|\\linewidth|\\textwidth|\\columnwidth)/);
+   if(w){const v=w[1]===""?1:parseFloat(w[1]);px=Math.round(v*({cm:38,mm:3.8,in:96,pt:1.33}[w[2]]||700))}TX.imgs.push({name:n.trim(),px:Math.min(px,900)});return "\\IMGFIG{"+(TX.imgs.length-1)+"}"});
+  return s},
+ arg(s,i){while(i<s.length&&/\s/.test(s[i]))i++;if(s[i]!=="{")return null;let d=0;for(let j=i;j<s.length;j++){const c=s[j];if(c==="\\"){j++;continue}if(c==="{")d++;else if(c==="}"){d--;if(!d)return [s.slice(i+1,j),j+1]}}return null},
+ opt(s,i){while(i<s.length&&/\s/.test(s[i]))i++;if(s[i]!=="[")return [null,i];let d=0;for(let j=i;j<s.length;j++){if(s[j]==="[")d++;else if(s[j]==="]"){d--;if(!d)return [s.slice(i+1,j),j+1]}}return [null,i]},
+ // tách theo dấu phân cách ở cấp ngoài cùng (không nằm trong $...$, {...} hay \begin...\end)
+ split(s,sep){const out=[];let d=0,env=0,m=false,last=0;
+  for(let i=0;i<s.length;i++){const c=s[i];
+   if(c==="\\"){if(!m&&!d&&!env&&sep==="\\\\"&&s[i+1]==="\\"){out.push(s.slice(last,i));i++;last=i+1;continue}
+    if(s.startsWith("\\begin{",i))env++;else if(s.startsWith("\\end{",i))env--;i++;continue}
+   if(c==="$"){m=!m;continue}
+   if(c==="{")d++;else if(c==="}")d--;
+   else if(!m&&!d&&!env&&sep==="&"&&c==="&"){out.push(s.slice(last,i));last=i+1}}
+  out.push(s.slice(last));return out},
+ cmd(s,name,fn,n){n=n||1;const re="\\"+name;let i=0;
+  while((i=s.indexOf(re,i))>=0){const after=s[i+re.length];if(after&&/[A-Za-z@]/.test(after)){i+=re.length;continue}
+   let j=i+re.length;const args=[];for(let k=0;k<n;k++){const a=TX.arg(s,j);if(!a)break;args.push(a[0]);j=a[1]}
+   if(args.length<n){i+=re.length;continue}
+   const r=fn(...args);s=s.slice(0,i)+r+s.slice(j);i+=r.length}
+  return s},
+ env(s,name){const a=s.indexOf("\\begin{"+name+"}");if(a<0)return null;const b=s.indexOf("\\end{"+name+"}",a);if(b<0)return null;return {before:s.slice(0,a),inner:s.slice(a+name.length+8,b),after:s.slice(b+name.length+6)}},
+ esc:t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),
+ // bảng tabular/tabularx -> HTML
+ tables(s,store){
+  const re=/\\begin\{(tabularx?|tabular\*?)\}/;let m;
+  while((m=re.exec(s))){const name=m[1],start=m.index;let j=start+m[0].length;
+   if(name!=="tabular"){const w=TX.arg(s,j);if(w)j=w[1]}
+   const spec=TX.arg(s,j);if(spec)j=spec[1];
+   const endTag="\\end{"+name+"}";let depth=1,k=j,end=-1;const bt="\\begin{"+name+"}";
+   while(k<s.length){const nb=s.indexOf(bt,k),ne=s.indexOf(endTag,k);if(ne<0)break;if(nb>=0&&nb<ne){depth++;k=nb+bt.length}else{depth--;if(!depth){end=ne;break}k=ne+endTag.length}}
+   if(end<0)break;
+   const inner=s.slice(j,end);
+   const rows=TX.split(inner,"\\\\").map(r=>r.replace(/\\hline|\\cline\{[^}]*\}|\\toprule|\\midrule|\\bottomrule/g,"").trim()).filter(r=>r);
+   const html=`<table class="ltx">`+rows.map(r=>"<tr>"+TX.split(r,"&").map(c=>`<td>${TX.html(c,store)}</td>`).join("")+"</tr>").join("")+`</table>`;
+   store.push(html);s=s.slice(0,start)+"\u0000"+(store.length-1)+"\u0000"+s.slice(end+endTag.length)}
+  return s},
+ html(s,store){const top=!store;store=store||[];
+  s=TX.tables(s,store);
+  // tách phần công thức
+  const parts=[];let i=0,last=0;
+  while(i<s.length){const c=s[i];
+   if(c==="\\"&&(s[i+1]==="("||s[i+1]==="[")){const close=s[i+1]==="("?"\\)":"\\]";const e=s.indexOf(close,i+2);if(e<0){i+=2;continue}
+    parts.push([0,s.slice(last,i)]);parts.push([1,s[i+1]==="("?"$"+s.slice(i+2,e)+"$":"$$"+s.slice(i+2,e)+"$$"]);i=last=e+2;continue}
+   if(c==="\\"){i+=2;continue}
+   if(c==="$"){const dbl=s[i+1]==="$",open=dbl?2:1;let e=i+open;for(;e<s.length;e++){if(s[e]==="\\"){e++;continue}if(s[e]==="$")break}
+    if(e>=s.length){i++;continue}parts.push([0,s.slice(last,i)]);parts.push([1,s.slice(i,e+open)]);i=last=e+open;continue}
+   i++}
+  parts.push([0,s.slice(last)]);
+  let out=parts.map(([isM,t])=>isM?TX.esc(t.replace(/\\displaystyle\s*/g,"\\displaystyle ")):TX.text(t)).join("");
+  out=out.replace(/\u0000(\d+)\u0000/g,(_,n)=>store[+n]);
+  if(top)out=out.replace(/^(\s|<br>)+|(\s|<br>)+$/g,"").replace(/(<br>\s*){3,}/g,"<br><br>");
+  return out},
+ text(t){
+  t=TX.esc(t);
+  t=t.replace(/\\(renewcommand|newcommand|setlength)\s*\{[^}]*\}(\[[^\]]*\])?\s*\{[^}]*\}/g,"");
+  ["textbf","bfseries"].forEach(()=>0);
+  for(let k=0;k<3;k++){
+   t=TX.cmd(t,"textbf",x=>`<b>${x}</b>`);t=TX.cmd(t,"textit",x=>`<i>${x}</i>`);t=TX.cmd(t,"emph",x=>`<i>${x}</i>`);
+   t=TX.cmd(t,"underline",x=>`<u>${x}</u>`);t=TX.cmd(t,"text",x=>x);t=TX.cmd(t,"mbox",x=>x);
+   t=TX.cmd(t,"section*",x=>`<b>${x}</b><br>`);t=TX.cmd(t,"subsection*",x=>`<b>${x}</b><br>`);}
+  t=TX.cmd(t,"TIKZFIG",k=>"@@TIKZ"+k+"@@");t=TX.cmd(t,"IMGFIG",k=>"@@IMG"+k+"@@");
+  t=t.replace(/\\begin\{(minipage|figure|wrapfigure)\}(\[[^\]]*\])?(\{[^}]*\})*|\\end\{(minipage|figure|wrapfigure)\}/g,"<br>").replace(/\\caption\{[^}]*\}|\\label\{[^}]*\}/g,"");
+  t=t.replace(/\\begin\{center\}/g,'<div style="text-align:center">').replace(/\\end\{center\}/g,"</div>");
+  t=t.replace(/\\begin\{(itemize|enumerate)\}(\[[^\]]*\])?|\\end\{(itemize|enumerate)\}/g,"<br>").replace(/\\item\s*/g,"<br>• ");
+  t=t.replace(/\\\\(\[[^\]]*\])?/g,"<br>").replace(/\\par\b/g,"<br>").replace(/\n\s*\n/g,"<br>");
+  t=t.replace(/``/g,"“").replace(/''/g,"”").replace(/---/g,"—").replace(/--/g,"–").replace(/~/g," ");
+  t=t.replace(/\\(ldots|dots)\b/g,"…").replace(/\\%/g,"%").replace(/\\&amp;/g,"&amp;").replace(/\\_/g,"_").replace(/\\#/g,"#").replace(/\\ /g," ");
+  t=t.replace(/\\(medskip|smallskip|bigskip|noindent|centering|raggedright|hfill|dotfill|quad|qquad|large|Large|LARGE|small|footnotesize|normalsize|bfseries|itshape|selectfont|hline|newline|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\})\b/g," ");
+  t=t.replace(/[{}]/g,"").replace(/[ \t]+/g," ").replace(/\s*<br>\s*/g,"<br>");
+  return t},
+ num(s){s=String(s).replace(/\$/g,"").replace(/\{,\}/g,",").replace(/[{}\s]/g,"").replace(/−/g,"-").replace(/,/g,".");const v=parseFloat(s);return isFinite(v)?v:null},
+ topicOf(txt,cands){const T=[["Mũ – Logarit",/log|lãi|\^\{?x|mũ/i],["Dãy số",/dãy số|cấp số|u_n|u_\{n/i],["Nguyên hàm – Tích phân",/\\int|nguyên hàm|tích phân|diện tích hình phẳng/i],["Tọa độ Oxyz",/Oxyz|mặt phẳng \(|mặt cầu|vectơ|\\vec/i],["Xác suất",/xác suất|biến cố|P\(/i],["Thống kê",/ghép nhóm|phương sai|độ lệch chuẩn|trung bình|tứ phân vị|mẫu số liệu/i],["Hình học không gian",/hình chóp|lăng trụ|khối|\\perp\s*\(|góc nhị diện|hình lập phương/i],["Hàm số – Đạo hàm",/đạo hàm|hàm số|cực trị|đồng biến|nghịch biến|tiệm cận|f'/i]];
+  let best=null,bs=0;T.forEach(([n,re])=>{if(cands&&!cands.includes(n))return;const k=(txt.match(new RegExp(re.source,"gi"))||[]).length;if(k>bs){bs=k;best=n}});
+  return best||(cands&&cands[0])||"Hàm số – Đạo hàm"},
+ topicNames(name){const M=[["Hàm số – Đạo hàm",/đạo hàm|hàm số/i],["Nguyên hàm – Tích phân",/nguyên hàm|tích phân/i],["Tọa độ Oxyz",/oxyz|tọa độ/i],["Xác suất",/xác suất/i],["Thống kê",/thống kê/i],["Hình học không gian",/không gian/i],["Dãy số",/dãy số|cấp số/i],["Mũ – Logarit",/logarit|mũ/i]];
+  return M.filter(([,re])=>re.test(name)).map(([n])=>n)}
+};
+// Đọc đề
+function parseTexExam(src,ansSrc){
+ TX.memo=new Map();TX.figs=[];TX.imgs=[];TX.pre={pk:{},libs:[],add:[]};
+ const B=TX.body(src),warn=[];
+ const exam={title:"",minutes:90,groups:{},questions:[]};
+ const tt=B.match(/\\bfseries\s*([^}]*)\}/)||B.match(/\\textbf\{([^}]*ĐỀ[^}]*)\}/);
+ if(tt)exam.title=TX.html(tt[1]).replace(/<[^>]+>/g,"").trim();
+ const tm=B.match(/(\d+)\s*phút/);if(tm)exam.minutes=+tm[1];
+ // vị trí các câu và các mốc cắt
+ const marks=[];let m;const reC=/\\cau\s*\{\s*(\d+)\s*\}|\\begin\{ex\}/g;let exN=0;
+ while((m=reC.exec(B)))marks.push({i:m.index,end:m.index+m[0].length,n:m[1]?+m[1]:++exN,ex:!m[1]});
+ const cutRe=/\\section\*?\{|\\subsection\*?\{|(\\par\s*)?(\\medskip\s*)?\\textbf\{\s*Đọc[^}]*\}|--- HẾT ---|\\end\{ex\}/g;
+ const cuts=[];while((m=cutRe.exec(B)))cuts.push(m.index);
+ // nhóm dữ kiện: "trả lời các câu hỏi từ X đến Y"
+ const reG=/\\textbf\{\s*(Đọc[^}]*?(\d+)\s*đến\s*(\d+)[^}]*)\}/g;
+ while((m=reG.exec(B))){const from=+m[2],to=+m[3],st=m.index+m[0].length;const nx=marks.find(x=>x.i>st);
+  const gid="g"+from;exam.groups[gid]=TX.html(B.slice(st,nx?nx.i:B.length));exam.groups[gid+"_r"]=[from,to]}
+ marks.forEach((mk,k)=>{
+  const nextQ=marks[k+1]?marks[k+1].i:B.length;const nextCut=cuts.find(c=>c>mk.end&&c<nextQ);
+  let ch=B.slice(mk.end,nextCut!=null?nextCut:nextQ);
+  const q=mk.ex?exQ(ch,mk.n,warn):cauQ(ch,mk.n,warn);if(!q)return;
+  Object.keys(exam.groups).forEach(g=>{const r=exam.groups[g];if(Array.isArray(r)&&mk.n>=r[0]&&mk.n<=r[1])q.group=g.slice(0,-2)});
+  exam.questions.push(q)});
+ Object.keys(exam.groups).forEach(g=>{if(g.endsWith("_r"))delete exam.groups[g]});
+ applyAnswers(exam,ansSrc?TX.body(ansSrc):B,warn,!!ansSrc);
+ // chủ đề
+ const topicMap={};const AB=ansSrc?TX.body(ansSrc):B;
+ const mt=AB.match(/Mạch kiến thức[\s\S]*?\\end\{tabular/);
+ if(mt)TX.split(mt[0],"\\\\").forEach(r=>{const c=TX.split(r.replace(/\\hline/g,""),"&");if(c.length<2)return;const names=TX.topicNames(c[0]);if(!names.length)return;(c[1].match(/\d+/g)||[]).forEach(n=>topicMap[+n]=names)});
+ exam.questions.forEach(q=>{const txt=[q._raw,q.sol||""].join(" ");q.topic=TX.topicOf(txt,topicMap[q.n]&&topicMap[q.n].length?topicMap[q.n]:null);delete q._raw});
+ return {exam,warn,figs:TX.figs.slice(),imgs:TX.imgs.slice(),pre:TX.pre};
+}
+function cauQ(ch,n,warn){
+ const q={id:"c"+n,n,stem:"",_raw:ch};let e;
+ if((e=TX.env(ch,"dungsai"))){
+  q.type="ds";q.stem=TX.html(e.before);
+  q.items=TX.split(e.inner,"\\\\").map(r=>r.replace(/\\hline/g,"").trim()).filter(r=>r).map(r=>TX.split(r,"&")[0].trim().replace(/^[a-d]\)\s*/,"")).map(x=>TX.html(x));
+ }else if(/\\pa\s*\{/.test(ch)){
+  const i=ch.search(/\\pa\s*\{/);let j=i+3;const o=[];for(let k=0;k<4;k++){const a=TX.arg(ch,j);if(!a)break;o.push(TX.html(a[0]));j=a[1]}
+  q.type="tn";q.stem=TX.html(ch.slice(0,i));q.options=o;
+ }else if(/\\begin\{tabularx?\}/.test(ch)&&/Nội dung 1|\\textbf\{\s*[A-F]\.\s*\}/.test(ch)){
+  const i=ch.search(/\\begin\{tabularx?\}/);const st=ch.slice(0,i).replace(/\\par\s*\\smallskip\s*\\noindent\s*\{?\s*(\\renewcommand\{[^}]*\}\{[^}]*\})?\s*$/,"");
+  q.type="ghep";q.stem=TX.html(st);q.items=[];q.options=[];
+  const name=ch.match(/\\begin\{(tabularx?)\}/)[1];let j=i+name.length+8;if(name==="tabularx"){const w=TX.arg(ch,j);if(w)j=w[1]}const sp=TX.arg(ch,j);if(sp)j=sp[1];
+  const end=ch.indexOf("\\end{"+name+"}",j);const rows=TX.split(ch.slice(j,end),"\\\\").map(r=>r.replace(/\\hline/g,"").trim()).filter(r=>r);
+  rows.forEach(r=>{const c=TX.split(r,"&");if(/Nội dung|Cột/i.test(c[0])&&!/^\s*\d/.test(c[0]))return;
+   const L=(c[0]||"").trim(),R=(c[1]||"").trim();
+   if(L)q.items.push(TX.html(L.replace(/^\d+[.)]\s*/,"")));
+   if(R)q.options.push(TX.html(R.replace(/^\\textbf\{\s*[A-F][.)]?\s*\}\s*~?\s*|^[A-F][.)]\s*/,"")))});
+ }else if(/Trả lời\s*:/.test(ch)){
+  q.type="tl";q.stem=TX.html(ch.slice(0,ch.search(/(\\textit\{)?\s*Trả lời\s*:/)));
+ }else{warn.push(`Câu ${n}: không nhận ra dạng câu, đã bỏ qua.`);return null}
+ return q;
+}
+// hỗ trợ cơ bản gói ex_test: \choice, \choiceTF, \shortans, \loigiai, \True
+function exQ(ch,n,warn){
+ const q={id:"c"+n,n,_raw:ch};
+ const lg=ch.search(/\\loigiai\s*\{/);if(lg>=0){const a=TX.arg(ch,lg+8);if(a){q.sol=TX.html(a[0]);ch=ch.slice(0,lg)+ch.slice(a[1])}}
+ const tf=ch.search(/\\choiceTF(\[[^\]]*\])?\s*\{/),cc=ch.search(/\\choice(\[[^\]]*\])?\s*\{/),sa=ch.search(/\\shortans(\[[^\]]*\])?\s*\{/);
+ const args=(i,len)=>{let [,j]=TX.opt(ch,i+len);const o=[];for(let k=0;k<4;k++){const a=TX.arg(ch,j);if(!a)break;o.push(a[0]);j=a[1]}return o};
+ if(tf>=0){const o=args(tf,9);q.type="ds";q.stem=TX.html(ch.slice(0,tf));q.key=o.map(x=>/\\True/.test(x)?1:0);q.items=o.map(x=>TX.html(x.replace(/\\True\s*/,"")))}
+ else if(cc>=0){const o=args(cc,7);q.type="tn";q.stem=TX.html(ch.slice(0,cc));q.key=o.findIndex(x=>/\\True/.test(x));q.options=o.map(x=>TX.html(x.replace(/\\True\s*/,"")));if(q.key<0)delete q.key}
+ else if(sa>=0){const [,j]=TX.opt(ch,sa+9);const a=TX.arg(ch,j);q.type="tl";q.stem=TX.html(ch.slice(0,sa));if(a){const v=TX.num(a[0]);if(v!=null)q.key=v}}
+ else{warn.push(`Câu ${n}: không nhận ra dạng câu, đã bỏ qua.`);return null}
+ return q;
+}
+function setKey(q,ans,warn){
+ const a=ans.replace(/\$/g," ").replace(/\\textbf|\{|\}/g," ");
+ if(q.type==="ds"){const k=[null,null,null,null];(a.match(/[a-d]\)\s*(Đúng|Sai|Đ|S)/gi)||[]).forEach(x=>{const i="abcd".indexOf(x[0].toLowerCase());k[i]=/^[a-d]\)\s*(Đúng|Đ)/i.test(x)?1:0});if(k.every(x=>x!=null))q.key=k}
+ else if(q.type==="tn"){const m=a.match(/\b([A-D])\b/);if(m)q.key="ABCD".indexOf(m[1])}
+ else if(q.type==="ghep"){const k=[null,null,null,null];(a.match(/[1-4]\s*[-–.:)]?\s*[A-F]\b/g)||[]).forEach(x=>{k[+x[0]-1]="ABCDEF".indexOf(x.slice(-1))});if(k.every(x=>x!=null))q.key=k}
+ else{const v=TX.num(ans.replace(/\\%|%/g,""));if(v!=null)q.key=v}
+}
+function applyAnswers(exam,A,warn,isAns){
+ const by={};exam.questions.forEach(q=>by[q.n]=q);
+ // 1) lời giải từng câu: \cau{N}\textbf{Đáp án: ...}\par lời giải
+ const re=/\\cau\s*\{\s*(\d+)\s*\}/g;const pos=[];let m;while((m=re.exec(A)))pos.push([+m[1],m.index+m[0].length,m.index]);
+ pos.forEach(([n,st],k)=>{const q=by[n];if(!q)return;let end=k+1<pos.length?pos[k+1][2]:A.length;const sec=A.slice(st).search(/\\section\*?\{/);if(sec>=0&&st+sec<end)end=st+sec;
+  let seg=A.slice(st,end);const da=seg.match(/\\textbf\s*\{\s*Đáp án\s*:?/);
+  if(da){const a=TX.arg(seg,da.index+7);if(a){setKey(q,a[0].replace(/^\s*Đáp án\s*:?/,""),warn);seg=seg.slice(a[1])}}
+  else{const d2=seg.match(/Đáp án\s*:?\s*([^\n]*)/);if(d2)setKey(q,d2[1],warn)}
+  const sol=TX.html(seg.replace(/^\s*(\\par\b)?/,""));if((isAns||da)&&sol&&!q.sol)q.sol=sol});
+ // 2) bảng đáp án (dùng khi câu chưa có đáp án)
+ const tabRe=/\\begin\{tabular\}/g;
+ while((m=tabRe.exec(A))){const sp=TX.arg(A,m.index+15);if(!sp)continue;const e=A.indexOf("\\end{tabular}",sp[1]);if(e<0)continue;
+  const rows=TX.split(A.slice(sp[1],e),"\\\\").map(r=>r.replace(/\\hline/g,"").trim()).filter(r=>r).map(r=>TX.split(r,"&").map(c=>c.trim()));
+  if(!rows.length)continue;const hd=rows[0];
+  if(/^Ý$/i.test(hd[0])){const cols=hd.slice(1).map(h=>+((h.match(/\d+/)||[])[0]));
+   rows.slice(1).forEach(r=>{const i="abcd".indexOf((r[0]||"").toLowerCase());if(i<0)return;cols.forEach((n,c)=>{const q=by[n];if(!q||q.type!=="ds")return;q._k=q._k||[null,null,null,null];q._k[i]=/^(Đ|Đúng|D)$/i.test(r[c+1])?1:/^(S|Sai)$/i.test(r[c+1])?0:null})})}
+  else for(let r=0;r+1<rows.length;r+=2){const H=rows[r],V=rows[r+1];if(!H.some(h=>/Câu\s*\d+/.test(h))){r--;continue}
+   H.forEach((h,c)=>{const n=+((h.match(/Câu\s*(\d+)/)||[])[1]);const q=by[n];if(q&&q.key==null&&V[c]!=null)setKey(q,q.type==="ds"?V[c]:V[c],warn)})}}
+ exam.questions.forEach(q=>{if(q._k){if(q.key==null&&q._k.every(x=>x!=null))q.key=q._k;delete q._k}if(q.key==null)warn.push(`Câu ${q.n}: chưa tìm thấy đáp án.`)});
+}
+let texData=null;
+const texFiles={de:null,da:null,img:[]};
+function texNames(){$("texNames").textContent=(texFiles.de?"Đề: "+texFiles.de.name:"Chưa chọn file đề")+(texFiles.da?" · Đáp án: "+texFiles.da.name:"")+(texFiles.img.length?` · ${texFiles.img.length} ảnh`:"")}
+$("texImg").onchange=e=>{texFiles.img=Array.from(e.target.files||[]);e.target.value="";texNames()};
+/* Vẽ TikZ bằng TikZJax (chỉ tải khi thầy cô nhập đề có hình) */
+const TJ=()=>window.TIKZJAX_BASE||"https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@1.6.0/dist/";
+let tjLoad=null;
+function loadTJ(){return tjLoad||(tjLoad=new Promise((ok,no)=>{const s=document.createElement("script");s.src=TJ()+"tikzjax.min.js";s.onload=ok;s.onerror=()=>{tjLoad=null;no(new Error("Không tải được bộ vẽ hình TikZ, thầy cô kiểm tra mạng rồi thử lại"))};document.head.appendChild(s)}))}
+function waitFig(h){return new Promise(ok=>{const t0=Date.now();const iv=setInterval(()=>{const er=h.querySelector(".tikzjax-error,.tikzjax-broken-wrapper"),w=h.querySelector(".tikzjax-wrapper:not(.tikzjax-loading)"),svg=w&&w.querySelector("svg:not(.tikzjax-loader)");
+ if(er){clearInterval(iv);ok({err:(er.textContent||"").trim()||"lệnh TikZ bị lỗi hoặc dùng gói chưa hỗ trợ"})}else if(svg){clearInterval(iv);const c=svg.cloneNode(true);c.removeAttribute("style");ok({svg:c.outerHTML})}
+ else if(Date.now()-t0>120000){clearInterval(iv);ok({err:"Quá thời gian vẽ hình."})}},250)})}
+async function renderTikz(srcs,pre,prog){
+ await loadTJ();const box=$("texWork");if(box.parentNode!==document.body)document.body.appendChild(box);box.hidden=false;box.innerHTML="";const out=[];
+ for(let i=0;i<srcs.length;i++){prog(i);const h=document.createElement("div"),sc=document.createElement("script");sc.type="text/tikz";
+  if(Object.keys(pre.pk).length)sc.dataset.texPackages=JSON.stringify(pre.pk);if(pre.libs.length)sc.dataset.tikzLibraries=pre.libs.join(",");if(pre.add.length)sc.dataset.addToPreamble=pre.add.join("\n");
+  sc.textContent=srcs[i];h.appendChild(sc);box.appendChild(h);out.push(await waitFig(h));h.remove()}
+ box.hidden=true;return out}
+/* Thu nhỏ ảnh: rộng tối đa 900px, nền trắng, nén WebP/JPEG */
+function shrink(f){return new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,900/im.naturalWidth),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+ const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=c.toDataURL("image/webp",0.82);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/jpeg",0.82);ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);ok(null)};im.src=u})}
+const fbase=n=>String(n).split(/[\\/]/).pop().replace(/\.[^.]+$/,"").toLowerCase();
+$("texDe").onchange=e=>{texFiles.de=e.target.files[0]||null;e.target.value="";texNames()};
+$("texDa").onchange=e=>{texFiles.da=e.target.files[0]||null;e.target.value="";texNames()};
+const slug=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+$("texRead").onclick=async()=>{
+ const m=$("texMsg");m.className="msg";$("texPrev").hidden=true;texData=null;
+ if(!texFiles.de){m.classList.add("bad");m.textContent="Thầy cô chọn file đề trước.";return}
+ try{
+  const d=await texFiles.de.text(),a=texFiles.da?await texFiles.da.text():"";
+  const R=parseTexExam(d,a),{exam,warn}=R;
+  if(!exam.questions.length){m.classList.add("bad");m.textContent="Không tìm thấy câu hỏi nào trong file. "+warn.slice(0,3).join(" ");return}
+  // hình vẽ và ảnh
+  let svgs=[];const nF=R.figs.length;
+  if(nF){m.textContent=`Đang vẽ ${nF} hình TikZ, lần đầu có thể mất 20–40 giây…`;svgs=await renderTikz(R.figs,R.pre,k=>m.textContent=`Đang vẽ hình ${k+1}/${nF}…`)}
+  const imap={};texFiles.img.forEach(f=>imap[fbase(f.name)]=f);const pics=[];
+  for(const n of R.imgs){const f=imap[fbase(n.name)];pics.push(f?await shrink(f):null)}
+  const fw=[];const addW=t=>{if(!fw.includes(t))fw.push(t)};
+  const fill=(s,qn)=>typeof s!=="string"?s:s.replace(/@@TIKZ(\d+)@@/g,(_,k)=>{const o=svgs[+k];if(o&&o.svg)return `<span class="fig">${o.svg}</span>`;
+    const line=o&&o.err?(o.err.split("\n").find(l=>/^!/.test(l.trim()))||o.err.split("\n")[0]):"";addW(`${qn}: hình vẽ TikZ chưa vẽ được${line?" ("+line.trim().slice(0,120)+")":""}.`);return `<span class="figerr">[Hình vẽ chưa hiển thị được]</span>`})
+   .replace(/@@IMG(\d+)@@/g,(_,k)=>{const p=pics[+k],I=R.imgs[+k];if(p)return `<img class="fig" src="${p}" alt="Hình minh họa"${I.px?` style="width:${I.px}px"`:""}>`;addW(`${qn}: thiếu file ảnh "${I.name}".`);return `<span class="figerr">[Thiếu ảnh ${esc(I.name)}]</span>`});
+  exam.questions.forEach(q=>{const L="Câu "+q.n;q.stem=fill(q.stem,L);q.sol=fill(q.sol,L);if(q.items)q.items=q.items.map(x=>fill(x,L));if(q.options)q.options=q.options.map(x=>fill(x,L))});
+  Object.keys(exam.groups).forEach(g=>exam.groups[g]=fill(exam.groups[g],"Nhóm dữ kiện câu "+g.slice(1)));
+  warn.push(...fw);
+  const gm={};Object.keys(exam.groups).forEach(g=>{gm[g]="tex"+g.slice(1)});
+  const groups={};Object.entries(exam.groups).forEach(([g,t])=>groups[gm[g]]=t);
+  exam.questions.forEach(q=>{if(q.group)q.group=gm[q.group]});
+  const ok=exam.questions.filter(q=>!validQ(q)),bad=exam.questions.filter(q=>validQ(q));
+  texData={exam,groups,ok,bad,warn};
+  $("texTitle").value=exam.title||"Đề thi mới";$("texId").value=slug(exam.title)||("de-"+Date.now());
+  $("texDesc").value=`Đề ${exam.questions.length} câu, ${exam.minutes} phút.`;$("texMin").value=exam.minutes||90;
+  const cnt=t=>ok.filter(q=>q.type===t).length;
+  $("texSum").innerHTML=`Đọc được <b>${exam.questions.length}</b> câu: ${cnt("ds")} Đúng/Sai, ${cnt("tn")} nhiều lựa chọn, ${cnt("ghep")} ghép cặp, ${cnt("tl")} trả lời ngắn; ${Object.keys(groups).length} nhóm dữ kiện; ${nF} hình TikZ, ${R.imgs.length} ảnh.`+
+   (warn.length||bad.length?`<br><b class="badt">Cần xem lại:</b> `+esc(warn.concat(bad.filter(q=>!warn.some(w=>w.startsWith("Câu "+q.n+":"))).map(q=>`Câu ${q.n}: ${validQ(q)}.`)).join(" "))+` Câu thiếu đáp án sẽ không được lưu; câu thiếu hình vẫn lưu nhưng hiện chỗ trống.`:"<br><b class=\"okt\">Tất cả các câu đều có đáp án.</b>");
+  const kStr=q=>q.key==null?"–":q.type==="ds"?q.key.map(x=>x?"Đ":"S").join(" "):q.type==="tn"?LET[q.key]:q.type==="ghep"?q.key.map((x,i)=>(i+1)+LET[x]).join(" "):fmtNum(q.key);
+  $("texTab").innerHTML=`<tr><td><b>Câu</b></td><td><b>Dạng</b></td><td><b>Chủ đề</b></td><td><b>Đáp án</b></td></tr>`+exam.questions.map(q=>`<tr><td>${q.n}</td><td>${TYPES[q.type]}</td><td>${esc(q.topic)}</td><td>${esc(kStr(q))}</td></tr>`).join("");
+  $("texSel").innerHTML=exam.questions.map((q,i)=>`<option value="${i}">Câu ${q.n}</option>`).join("");
+  $("texPrev").hidden=false;texView();
+  m.classList.add(bad.length||fw.length?"bad":"ok");m.textContent=bad.length?`Có ${bad.length} câu cần sửa trong file.`:fw.length?"Đã đọc file, nhưng có hình cần xem lại (xem danh sách bên dưới).":"Đọc file thành công. Thầy cô kiểm tra rồi bấm Lưu đề lên web.";
+ }catch(e){m.classList.add("bad");m.textContent="Không đọc được file: "+((e&&e.message)||"lỗi không rõ")}
+};
+function texView(){if(!texData)return;const q=texData.exam.questions[+$("texSel").value||0];const box=$("texView");
+ try{const g=q.group?texData.groups[q.group]:"";const c=Object.assign({},q);delete c.group;
+  box.innerHTML=(g?`<div class="gstem">${g}</div>`:"")+(!validQ(q)?qHTML(c,c.type==="tl"?fmtNum(c.key):c.key,{label:"Câu "+q.n,reveal:true}):`<div class="stem">${q.stem}</div><p class="badt">${esc(validQ(q))}</p>`);math(box)}catch(e){box.textContent="Chưa xem trước được câu này."}}
+$("texSel").onchange=texView;
+$("texSave").onclick=()=>{
+ const m=$("texMsg");m.className="msg";
+ if(!texData||!acc.db||!acc.admin){m.classList.add("bad");m.textContent="Chỉ tài khoản Quản trị đã đăng nhập mới lưu được đề.";return}
+ const id=slug($("texId").value);if(!id||!ID_OK.test(id)){m.classList.add("bad");m.textContent="Mã đề chưa hợp lệ.";return}
+ if(!texData.ok.length){m.classList.add("bad");m.textContent="Không có câu hợp lệ để lưu.";return}
+ const vip=$("texVip").checked,title=$("texTitle").value.trim()||id;
+ const doc={title,tier:vip?"vip":"free",desc:$("texDesc").value.trim(),minutes:Math.max(5,Math.min(180,+$("texMin").value||90)),groups:texData.groups,
+  questions:texData.ok.map(q=>{const c=Object.assign({},q);delete c.n;return c}),at:Date.now()};
+ const kb=Math.round(new Blob([JSON.stringify(doc)]).size/1024);if(kb>950){m.classList.add("bad");m.textContent=`Đề quá lớn (${kb} KB, tối đa khoảng 950 KB) vì có nhiều ảnh. Thầy cô giảm kích thước hoặc số ảnh rồi thử lại.`;return}
+ const run=async()=>{try{await acc.db.doc("vip/"+id).set(doc);m.classList.add("ok");m.textContent=`Đã lưu ${vip?"đề VIP":"đề thi mẫu"} "${title}" với ${doc.questions.length} câu. Đề đã hiện trong Thư viện đề.`}catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}};
+ if(vipExams.some(v=>v.id===id))ask("Ghi đè đề cũ?",`Đã có đề mã "${id}". Lưu sẽ thay toàn bộ nội dung đề đó bằng đề trong file.`,"Ghi đè",run);else run();
+};
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
