@@ -551,6 +551,14 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
    <div id="texView" class="card" style="margin-top:12px;background:var(--bg)"></div>
   </div>
  </div>
+ <div class="card" style="margin-top:24px" id="pkCard">
+  <h3>Nhập nhiều đề cùng lúc</h3>
+  <p class="small" style="margin:6px 0 12px">Chọn file gói đề (.json) đã chuyển đổi sẵn, gồm cả hình vẽ. App liệt kê các đề trong gói để thầy cô chọn rồi lưu tất cả trong một lần bấm.</p>
+  <label class="btn alt" for="pkFile" style="display:inline-flex;align-items:center">Chọn file gói đề</label><input type="file" id="pkFile" accept=".json,application/json" hidden>
+  <div id="pkList" style="margin-top:10px"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px"><button class="btn" id="pkSave" hidden>Lưu đề lên app</button></div>
+  <p class="msg" id="pkMsg"></p>
+ </div>
  </div></section>
 </main>
 <footer class="sitefoot" id="siteFoot" hidden><div class="wrap">
@@ -1088,6 +1096,10 @@ const TX={
   (p.match(/^\s*\\(pgfplotsset|tikzset|tkzTabSetup)\b.*$/gm)||[]).forEach(l=>{if(!TX.pre.add.includes(l.trim()))TX.pre.add.push(l.trim())})},
  // tách hình vẽ TikZ và ảnh ra trước khi chuyển chữ
  prep(s){
+   // các lệnh, môi trường riêng của thầy: khoi, ghepnoi, \hinh, \phan, \paa, \tren, \duoi
+  s=s.replace(/\\(begin|end)\{khoi\}/g,"\n\n").replace(/\\(tren|duoi|nopagebreak)(?![A-Za-z])/g,"");
+  s=s.replace(/\\begin\{ghepnoi\}/g,"\\begin{tabularx}{\\linewidth}{|X|X|}\\hline\\textbf{Nội dung 1}&\\textbf{Nội dung 2}\\\\\\hline").replace(/\\end\{ghepnoi\}/g,"\\end{tabularx}");
+  s=TX.cmd(s,"hinh",x=>"\\par "+x+"\\par ");s=TX.cmd(s,"phan",x=>"\\section*{"+x+"}");s=s.replace(/\\paa(?![A-Za-z])/g,"\\pa");
   s=s.replace(/\\immini\s*(\[[^\]]*\])?/g,"\\immini");
   s=TX.cmd(s,"immini",(x,y)=>x+"\n\n"+y,2);
   let i;while((i=s.indexOf("\\begin{tikzpicture}"))>=0){const e=s.indexOf("\\end{tikzpicture}",i);if(e<0)break;
@@ -1166,7 +1178,7 @@ const TX={
  topicOf(txt,cands){const T=[["Mũ – Logarit",/log|lãi|\^\{?x|mũ/i],["Dãy số",/dãy số|cấp số|u_n|u_\{n/i],["Nguyên hàm – Tích phân",/\\int|nguyên hàm|tích phân|diện tích hình phẳng/i],["Tọa độ Oxyz",/Oxyz|mặt phẳng \(|mặt cầu|vectơ|\\vec/i],["Xác suất",/xác suất|biến cố|P\(/i],["Thống kê",/ghép nhóm|phương sai|độ lệch chuẩn|trung bình|tứ phân vị|mẫu số liệu/i],["Hình học không gian",/hình chóp|lăng trụ|khối|\\perp\s*\(|góc nhị diện|hình lập phương/i],["Hàm số – Đạo hàm",/đạo hàm|hàm số|cực trị|đồng biến|nghịch biến|tiệm cận|f'/i]];
   let best=null,bs=0;T.forEach(([n,re])=>{if(cands&&!cands.includes(n))return;const k=(txt.match(new RegExp(re.source,"gi"))||[]).length;if(k>bs){bs=k;best=n}});
   return best||(cands&&cands[0])||"Hàm số – Đạo hàm"},
- topicNames(name){const M=[["Hàm số – Đạo hàm",/đạo hàm|hàm số/i],["Nguyên hàm – Tích phân",/nguyên hàm|tích phân/i],["Tọa độ Oxyz",/oxyz|tọa độ/i],["Xác suất",/xác suất/i],["Thống kê",/thống kê/i],["Hình học không gian",/không gian/i],["Dãy số",/dãy số|cấp số/i],["Mũ – Logarit",/logarit|mũ/i],["Lượng giác",/lượng giác/i],["Vectơ",/vectơ|vecto/i]];
+ topicNames(name){name=name.replace(/\([^)]*\)/g,"");const M=[["Hàm số – Đạo hàm",/đạo hàm|hàm số(?!\s*(mũ|logarit|lượng))/i],["Nguyên hàm – Tích phân",/nguyên hàm|tích phân/i],["Tọa độ Oxyz",/oxyz|tọa độ/i],["Xác suất",/xác suất/i],["Thống kê",/thống kê/i],["Hình học không gian",/không gian/i],["Dãy số",/dãy số|cấp số/i],["Mũ – Logarit",/logarit|mũ/i],["Lượng giác",/lượng giác/i],["Vectơ",/vectơ|vecto/i]];
   return M.filter(([,re])=>re.test(name)).map(([n])=>n)}
 };
 // Đọc đề
@@ -1852,6 +1864,28 @@ function untilBox(id){const d=proInfo[id],l=document.createElement("label");l.cl
  const i=document.createElement("input");i.type="date";i.value=d&&d.until?isoDay(ms(d.until)):"";i.title="Để trống là không thời hạn";l.appendChild(i);const m=document.createElement("span");m.textContent=i.value?"":"(không thời hạn)";l.appendChild(m);
  i.onchange=async()=>{const t=endDay(i.value);if(i.value&&t<Date.now()){m.textContent="ngày đã qua";return}try{await acc.db.doc("pro/"+id).set({pro:true,at:Date.now(),until:t?firebase.firestore.Timestamp.fromMillis(t):null});m.textContent=t?"đã lưu":"(không thời hạn)"}catch(e){m.textContent="Lỗi, thử lại"}};
  return l}
+/* ===== Nhập gói nhiều đề (.json): {format:"vsat-goi-de",exams:[{id,title,tier,desc,minutes,groups,questions}]} ===== */
+let pack=null;
+const pkBad=e=>{if(!e||!e.title||!ID_OK.test(e.id||"")||!Array.isArray(e.questions)||!e.questions.length)return "thiếu tên, mã đề hoặc câu hỏi";
+ for(const q of e.questions){const r=validQ(q)||(TOPICS.includes(q.topic)?"":"chủ đề không hợp lệ")||(q.group&&!(e.groups||{})[q.group]?"thiếu dữ kiện của nhóm":"");if(r)return `câu ${q&&q.id||"?"}: ${r}`}
+ const kb=Math.round(new Blob([JSON.stringify(e)]).size/1024);return kb>950?`đề quá lớn (${kb} KB)`:""};
+function drawPack(){
+ const L=$("pkList");$("pkSave").hidden=!pack;if(!pack){L.innerHTML="";return}
+ L.innerHTML=pack.map((e,i)=>{const old=vipExams.some(v=>v.id===e.id),b=e._bad;return `<div class="urow"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-pi="${i}" ${b||old?"":"checked"} ${b?"disabled":""} style="width:22px;height:22px;flex:none"><span>${esc(e.title||"Đề không tên")} <span class="small">· ${(e.questions||[]).length} câu${b?` · <b class="badt">không lưu được: ${esc(b)}</b>`:old?" · đã có trên app, chọn nếu muốn ghi đè":""}</span></span></label>
+  <select data-pt="${i}" aria-label="Loại đề" style="min-height:44px"><option value="free">Đề thi mẫu</option><option value="vip" ${e.tier==="vip"?"selected":""}>★ Đề VIP</option></select></div>`}).join("");
+}
+$("pkFile").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";const m=$("pkMsg");m.className="msg";m.textContent="";if(!f)return;
+ try{const d=JSON.parse(await f.text());if(d.format!=="vsat-goi-de"||!Array.isArray(d.exams)||!d.exams.length)throw 0;pack=d.exams;pack.forEach(e=>e._bad=pkBad(e))}
+ catch(x){pack=null;m.classList.add("bad");m.textContent="File này không phải gói đề của app."}drawPack()};
+$("pkSave").onclick=async()=>{const m=$("pkMsg");m.className="msg";
+ if(!acc.db||!acc.admin){m.classList.add("bad");m.textContent="Chỉ tài khoản Quản trị đã đăng nhập mới lưu được đề.";return}
+ const S=[...$("pkList").querySelectorAll("[data-pi]:checked")].map(c=>{const i=+c.dataset.pi;return [pack[i],$("pkList").querySelector(`[data-pt="${i}"]`).value]});
+ if(!S.length){m.classList.add("bad");m.textContent="Thầy cô chưa chọn đề nào.";return}
+ const run=async()=>{const b=$("pkSave");b.disabled=true;let n=0;const er=[];
+  for(const [e,t] of S){m.textContent=`Đang lưu ${n+1}/${S.length}…`;try{await acc.db.doc("vip/"+e.id).set({title:String(e.title),tier:t==="vip"?"vip":"free",desc:String(e.desc||""),minutes:+e.minutes||90,groups:e.groups||{},questions:e.questions,at:Date.now()});n++}catch(x){er.push(e.title+": "+(x.code||x.message))}}
+  b.disabled=false;m.classList.add(er.length?"bad":"ok");m.textContent=`Đã lưu ${n}/${S.length} đề.`+(er.length?" Chưa lưu được: "+er.join("; "):" Các đề đã hiện trong Thư viện đề.");if(!er.length)pack=null;drawPack()};
+ const old=S.filter(([e])=>vipExams.some(v=>v.id===e.id));
+ if(old.length)ask("Ghi đè đề cũ?",`${old.length} đề đã có trên app sẽ bị thay bằng đề trong gói.`,"Ghi đè",run);else run()};
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
