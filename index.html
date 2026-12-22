@@ -701,6 +701,7 @@ function score(q,a){
  if(q.type==="tn")return a===q.key?PTS:0;
  if(q.type==="tl"){const v=parseFloat(String(a).trim().replace(",","."));return isFinite(v)&&Math.abs(v-q.key)<1e-6?PTS:0}
  const n=q.key.reduce((s,k,i)=>s+(a[i]!=null&&a[i]===k?1:0),0);
+ if(q.type==="ghep")return n*PTS/4;
  return n===4?PTS:n;
 }
 const answered=(q,a)=>a!=null&&(q.type==="ds"||q.type==="ghep"?a.some(x=>x!=null):String(a).trim()!=="");
@@ -730,7 +731,7 @@ function qHTML(q,a,opt){
   h+=`<div class="ta ${c}"><label class="small" for="taIn">Nhập đáp số (dùng dấu phẩy hoặc dấu chấm cho số thập phân)</label><br><input id="taIn" inputmode="decimal" autocomplete="off" value="${a==null?"":esc(a)}"></div>`;
   if(rev)h+=`<p class="small" style="margin-top:8px">Đáp án: <b>${fmtNum(q.key)}</b></p>`;
  }
- if(rev){const s=score(q,a);h+=`<div class="sol"><p><b class="${s===PTS?"okt":"badt"}">${s===PTS?"Chính xác":s>0?"Đúng một phần":"Chưa đúng"}: ${s}/${PTS} điểm</b></p><p style="margin-top:6px"><b>Lời giải.</b> ${q.sol||"Chưa có lời giải."}</p></div>`}
+ if(rev){const s=score(q,a);h+=`<div class="sol"><p><b class="${s===PTS?"okt":"badt"}">${s===PTS?"Chính xác":s>0?"Đúng một phần":"Chưa đúng"}: ${fmtNum(s)}/${PTS} điểm</b></p><p style="margin-top:6px"><b>Lời giải.</b> ${q.sol||"Chưa có lời giải."}</p></div>`}
  return h;
 }
 function bindQ(box,q,get,set,locked){
@@ -780,7 +781,7 @@ function drawHome(){
  Object.entries(P).forEach(([t,x])=>{if(T[t]){T[t].g+=x.g;T[t].m+=x.m}});
  $("mastery").innerHTML=TOPICS.map(t=>{const p=T[t].m?Math.round(T[t].g/T[t].m*100):null;
   return `<div class="tbar"><span>${t}</span><span>${p==null?"–":p+"%"}</span><div class="bar"><i style="width:${p||0}%;background:${p==null?"transparent":p<50?"var(--acc)":"var(--brand)"}"></i></div></div>`}).join("");
- $("hist").innerHTML=H.length?H.slice().reverse().slice(0,8).map(h=>`<li><span>${esc(h.title||"Đề thi thử")}<br><span class="small">${esc(h.date)} · ${esc(h.mins)} phút</span></span><b>${h.score}/${h.max||150}</b></li>`).join(""):`<li><span class="small">Chưa có bài thi nào. Bấm “Thi đề mẫu số 01” hoặc vào Thư viện đề để chọn đề.</span></li>`;
+ $("hist").innerHTML=H.length?H.slice().reverse().slice(0,8).map(h=>`<li><span>${esc(h.title||"Đề thi thử")}<br><span class="small">${esc(h.date)} · ${esc(h.mins)} phút</span></span><b>${fmtNum(h.score)}/${h.max||150}</b></li>`).join(""):`<li><span class="small">Chưa có bài thi nào. Bấm “Thi đề mẫu số 01” hoặc vào Thư viện đề để chọn đề.</span></li>`;
  $("bResume").hidden=!(exam&&!exam.done);
  const d=load(K.date,"");$("examDate").value=d;drawCD();
 }
@@ -866,10 +867,10 @@ function finish(){
 function showResult(){
  const r=exam.result;go("result");
  const p=r.score/r.max,C=2*Math.PI*82;
- $("ring").innerHTML=`<circle cx="100" cy="100" r="82" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="18"/><circle cx="100" cy="100" r="82" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 100 100)"/><text x="100" y="100" text-anchor="middle" fill="#fff" font-size="46" font-weight="800" font-family="Be Vietnam Pro,sans-serif">${r.score}</text><text x="100" y="130" text-anchor="middle" fill="#fff" opacity=".8" font-size="17" font-family="Be Vietnam Pro,sans-serif">/ ${r.max} điểm</text>`;
+ $("ring").innerHTML=`<circle cx="100" cy="100" r="82" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="18"/><circle cx="100" cy="100" r="82" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 100 100)"/><text x="100" y="100" text-anchor="middle" fill="#fff" font-size="46" font-weight="800" font-family="Be Vietnam Pro,sans-serif">${fmtNum(r.score)}</text><text x="100" y="130" text-anchor="middle" fill="#fff" opacity=".8" font-size="17" font-family="Be Vietnam Pro,sans-serif">/ ${r.max} điểm</text>`;
  $("rSub").textContent=`Hoàn thành trong ${r.mins} phút · quy đổi thang 10: ${fmtNum(r.score/r.max*10)}`;
  $("rTitle").textContent=p>=.8?"Xuất sắc! Em đã nắm rất chắc kiến thức.":p>=.6?"Khá tốt! Còn vài chỗ cần ôn thêm.":p>=.4?"Đạt mức trung bình, cần ôn tập có trọng tâm.":"Cần ôn lại kiến thức nền tảng.";
- $("rParts").innerHTML=BLUEPRINT.filter(([t])=>r.parts[t]).map(([t],i)=>{const x=r.parts[t];return `<div class="rp"><span>${TYPES[t]}</span><b>${x.g}/${x.m}</b><div class="bar"><i style="width:${x.g/x.m*100}%"></i></div></div>`}).join("");
+ $("rParts").innerHTML=BLUEPRINT.filter(([t])=>r.parts[t]).map(([t],i)=>{const x=r.parts[t];return `<div class="rp"><span>${TYPES[t]}</span><b>${fmtNum(x.g)}/${x.m}</b><div class="bar"><i style="width:${x.g/x.m*100}%"></i></div></div>`}).join("");
  const ts=Object.entries(r.topics).sort((a,b)=>a[1].g/a[1].m-b[1].g/b[1].m);
  $("rTopics").innerHTML=ts.map(([t,x])=>{const q=Math.round(x.g/x.m*100);return `<div class="tbar"><span>${esc(t)}</span><span>${q}%</span><div class="bar"><i style="width:${q}%;background:${q<50?"var(--acc)":"var(--brand)"}"></i></div></div>`}).join("");
  const weak=ts.filter(([,x])=>x.g/x.m<.6).map(([t])=>t);
@@ -897,7 +898,7 @@ function drawPQ(){
  bindQ(box,q,()=>pr.ans[q.id],(v,quiet)=>{pr.ans[q.id]=v;if(!quiet)drawPQ()},()=>chk);
  $("pInfo").textContent=`Câu ${pr.i+1}/${pr.list.length}`;
  const c=Object.keys(pr.chk),g=c.reduce((s,id)=>s+score(byId(id),pr.ans[id]),0);
- $("pScore").textContent=c.length?`Đã kiểm tra ${c.length} câu · đạt ${g}/${c.length*PTS} điểm`:"";
+ $("pScore").textContent=c.length?`Đã kiểm tra ${c.length} câu · đạt ${fmtNum(g)}/${c.length*PTS} điểm`:"";
  $("pPrev").disabled=pr.i===0;$("pNext").disabled=pr.i===pr.list.length-1;$("pCheck").disabled=chk;
 }
 $("fTopic").onclick=e=>{const b=e.target.closest("[data-t]");if(b){pr.topic=b.dataset.t;drawPractice();newPractice()}};
@@ -1420,7 +1421,9 @@ function bankAll(o){
  return {items,G}}
 function mockPool(cfg){const b=bankAll({bank:cfg.bank,exams:cfg.exams,hiddenToo:true});return {qs:b.items.map(x=>x.q),G:b.G}}
 function mockUnits(qs,t){const units=[],seen={};
- qs.filter(q=>q.type===t).forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]={topic:q.topic,ids:[]};units.push(seen[q.group])}seen[q.group].ids.push(q.id)}else units.push({topic:q.topic,ids:[q.id]})});
+ qs.filter(q=>q.type===t).forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]={tps:[],ids:[]};units.push(seen[q.group])}seen[q.group].tps.push(q.topic);seen[q.group].ids.push(q.id)}else units.push({topic:q.topic,ids:[q.id]})});
+ /* Nhóm câu tính theo chủ đề chiếm đa số trong nhóm */
+ units.forEach(u=>{if(u.tps)u.topic=u.tps.reduce((m,x)=>u.tps.filter(y=>y===x).length>u.tps.filter(y=>y===m).length?x:m,u.tps[0])});
  return units}
 function mockPick(cfg,pool){
  const all=[];BLUEPRINT.forEach(([t])=>mockUnits(pool.qs,t).forEach(u=>{u.t=t;all.push(u)}));
@@ -1464,9 +1467,9 @@ function drawMockPanel(L){
  let h=`<div class="vcard vip ${ok?"":"lock"}" style="grid-column:1/-1"><div class="meta"><span class="badge vip">★ VIP</span><span class="tag">${mockTotal(cfg)} câu</span><span class="tag">${cfg.minutes} phút</span><span class="tag">Đề mới mỗi lần thi</span></div>
  <h3>Thi thử trực tuyến theo ma trận đề</h3>
  <p class="small">Mỗi lần thi, app rút câu hỏi từ ngân hàng đề theo đúng ma trận thầy cô đặt, nên không lần nào giống lần nào. Câu hỏi và phương án được trộn. Thi như thật: đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp; nộp xong mới xem được đáp án và lời giải.</p>
- ${best?`<p class="res">Điểm cao nhất <b>${esc(best.score)}/${esc(best.max||150)}</b> · ${H.length} lần thi · lần gần nhất ${esc(H[H.length-1].date)}</p>`:""}
+ ${best?`<p class="res">Điểm cao nhất <b>${esc(fmtNum(best.score))}/${esc(best.max||150)}</b> · ${H.length} lần thi · lần gần nhất ${esc(H[H.length-1].date)}</p>`:""}
  <div><button class="btn ${ok?"acc":"alt"}" id="mockGo" ${ok?"":"disabled"}>${!ok?"Cần tài khoản VIP":st.s==="doing"?"Làm tiếp bài thi thử":"Tạo đề và bắt đầu thi"}</button></div></div>`;
- if(H.length)h+=`<div class="vcard" style="grid-column:1/-1"><h3>Lịch sử thi thử của em</h3><ul class="hist">${H.slice().reverse().slice(0,10).map(x=>`<li><span>${esc(x.date)} · ${esc(x.mins)} phút</span><b>${esc(x.score)}/${esc(x.max||150)}</b></li>`).join("")}</ul></div>`;
+ if(H.length)h+=`<div class="vcard" style="grid-column:1/-1"><h3>Lịch sử thi thử của em</h3><ul class="hist">${H.slice().reverse().slice(0,10).map(x=>`<li><span>${esc(x.date)} · ${esc(x.mins)} phút</span><b>${esc(fmtNum(x.score))}/${esc(x.max||150)}</b></li>`).join("")}</ul></div>`;
  L.innerHTML=h;
  const b=$("mockGo");if(b&&ok)b.onclick=()=>{if(exam&&!exam.done&&exam.key===MOCK_KEY)openExam();else startMock()};
 }
@@ -1547,7 +1550,7 @@ function card(v,tier){
  const badge=tier==="free"?`<span class="badge free">ĐỀ MẪU</span>`:`<span class="badge vip">★ VIP</span>`;
  const stl={todo:`<span class="st todo">Chưa thi</span>`,doing:`<span class="st doing">Đang làm dở</span>`,done:`<span class="st done">✓ Đã thi</span>`}[st.s];
  let res="";if(st.s==="done"||st.H.length){const best=st.H.reduce((m,h)=>h.score>m.score?h:m,st.H[0]);const last=st.H[st.H.length-1];
-  res=`<p class="res">Điểm cao nhất <b>${esc(best.score)}/${esc(best.max||150)}</b> · ${st.H.length} lần làm · lần gần nhất ${esc(last.date)}</p>`}
+  res=`<p class="res">Điểm cao nhất <b>${esc(fmtNum(best.score))}/${esc(best.max||150)}</b> · ${st.H.length} lần làm · lần gần nhất ${esc(last.date)}</p>`}
  const label=!ok?"Cần tài khoản VIP":st.s==="doing"?"Làm tiếp":st.s==="done"?"Thi lại":"Vào thi";
  const data=v.std?`data-std="${v.std}"`:`data-vip="${esc(v.id)}"`;
  const cls=!ok?"alt":st.s==="doing"?"acc":st.s==="done"?"alt":(tier==="free"?"":"acc");
