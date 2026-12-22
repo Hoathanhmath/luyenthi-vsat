@@ -337,7 +337,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
   <h2>Ngân hàng câu hỏi và ma trận đề</h2>
   <p class="small" style="margin-top:6px" id="bankInfo"></p>
   <div class="card" style="margin-top:20px"><h3>Ma trận đề thi thử V-SAT Toán</h3><p class="small" id="bMtNote" style="margin-top:4px"></p><div id="bMt"></div></div>
-  <div class="card" style="margin:24px 0"><h3>Số câu trong ngân hàng</h3><p class="small" id="bMxNote" style="margin-top:4px"></p><div style="overflow-x:auto;margin-top:8px"><table class="ltx num" id="bMatrix"></table></div></div>
+  <div class="card" style="margin:24px 0"><h3>Số câu trong ngân hàng</h3><p class="small" id="bMxNote" style="margin-top:4px"></p><div style="overflow-x:auto;margin-top:8px"><table class="ltx num" id="bMatrix"></table></div><details id="bDup" class="small" style="margin-top:12px" hidden></details></div>
   <div class="two">
    <div class="card" id="impCard">
     <h3>Thầy cô nhập thêm câu hỏi</h3>
@@ -798,7 +798,7 @@ $("examDate").addEventListener("input",()=>{save(K.date,$("examDate").value);dra
 /* ===== Thi thử ===== */
 let exam=load(K.exam,null),tick=null;
 function buildExam(){
- const Q=allQ(),ids=[];
+ const AG=allG(),Q=markDup(allQ().map(q=>({q})),g=>AG[g]).filter(x=>!x.dup).map(x=>x.q),ids=[];
  BLUEPRINT.forEach(([t,n])=>{
   const pool=Q.filter(q=>q.type===t),units=[],seen={};
   pool.forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]=[];units.push(seen[q.group])}seen[q.group].push(q.id)}else units.push([q.id])});
@@ -1405,6 +1405,34 @@ const TY0=Object.fromEntries(BLUEPRINT.map(([t,n])=>[t,n]));
 function mockCfg(){const m=siteCfg.mock||{};
  return {minutes:Math.max(5,Math.min(180,+m.minutes||90)),bank:m.bank!==false,exams:m.exams!==false,mixQ:m.mixQ!==false,mixO:m.mixO!==false,
   tp:Object.assign({},m.tp||MXT),ty:Object.assign({},TY0,m.ty||{})}}
+/* Nhận diện câu trùng: so nội dung sau khi bỏ khác biệt về cách trình bày. Khác số liệu hoặc khác hình thì là câu khác. */
+function hash53(t){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+ a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);
+ return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
+function normText(h){
+ return String(h==null?"":h).normalize("NFC")
+  .replace(/<svg[\s\S]*?<\/svg>/gi,m=>"⟦"+hash53(m.replace(/\s(?:id|class|style)="[^"]*"/g,"").replace(/url\(#[^)]*\)|href="#[^"]*"/g,"").replace(/\s+/g," "))+"⟧")
+  .replace(/<img[^>]*?src="([^"]*)"[^>]*>/gi,(m,u)=>"⟦"+hash53(u)+"⟧")
+  .replace(/<\/t[dh]>/gi,"|").replace(/<\/?[a-z][^>]*>/gi,"")
+  .replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")
+  .replace(/\\(?:left|right|displaystyle|limits|quad|qquad)(?![a-zA-Z])|\\[,;:! ]|[~$]|\\[()\[\]]/g,"")
+  .replace(/\\[dt]frac/g,"\\frac").replace(/\{,\}/g,",").replace(/[−–]/g,"-").replace(/\s+/g,"")
+  .replace(/\{([A-Za-z0-9])\}/g,"$1").replace(/[.,;:]+$/,"")}
+const qSigC=new WeakMap();
+/* k: nhận diện câu (không phụ thuộc thứ tự ý, phương án); a: đáp án, để phát hiện hai bản lệch đáp án */
+function qSig(q){
+ let r=qSigC.get(q);if(r)return r;
+ const I=(q.items||[]).map(normText),O=(q.options||[]).map(normText);
+ const a=q.type==="tn"?O[q.key]:q.type==="ds"?I.map((x,i)=>x+"="+q.key[i]).sort().join("¦"):q.type==="ghep"?I.map((x,i)=>x+"="+O[q.key[i]]).sort().join("¦"):String(q.key);
+ r={k:[q.type,normText(q.stem),I.slice().sort().join("¦"),O.slice().sort().join("¦")].join("‖"),a};
+ qSigC.set(q,r);return r}
+/* Đánh dấu câu lặp: giữ câu gặp đầu tiên */
+function markDup(items,gstem){
+ const first=new Map(),gc=new Map();
+ items.forEach(x=>{const g=x.q.group;if(g&&!gc.has(g))gc.set(g,normText(gstem(g)));
+  const s=qSig(x.o||x.q);x.gk=g?gc.get(g):"";x.k=s.k+"‖"+x.gk;
+  const f=first.get(x.k);if(f){x.dup=f;x.diff=s.a!==qSig(f.o||f.q).a}else first.set(x.k,x)});
+ return items}
 /* Ngân hàng chung: câu cài sẵn + câu thầy cô thêm + câu trong mọi đề đã đăng */
 function bankAll(o){
  const items=[],G={};
@@ -1413,28 +1441,32 @@ function bankAll(o){
   const src=(v.kho?"Kho riêng: ":isVip(v)?"Đề VIP: ":"Đề mẫu: ")+String(v.title||v.id);
   (Array.isArray(v.questions)?v.questions:[]).forEach(q=>{if(validQ(q))return;
    const c=Object.assign({},q,{id:"vip:"+v.id+":"+q.id,_ext:1});if(q.group){c.group="vip:"+v.id+":"+q.group;if(v.groups&&v.groups[q.group]!=null)G[c.group]=v.groups[q.group]}
-   items.push({q:c,src,sk:"lib:"+v.id})})});
+   items.push({q:c,o:q,src,sk:"lib:"+v.id})})});
+ const AG=allG();markDup(items,g=>G[g]!=null?G[g]:AG[g]);
  return {items,G}}
-function mockPool(cfg){const b=bankAll({bank:cfg.bank,exams:cfg.exams,hiddenToo:true});return {qs:b.items.map(x=>x.q),G:b.G}}
+function mockPool(cfg){const b=bankAll({bank:cfg.bank,exams:cfg.exams,hiddenToo:true});b.items=b.items.filter(x=>!(x.dup&&x.q.group&&x.dup.q.group===x.q.group));return {qs:b.items.map(x=>x.q),G:b.G,K:new Map(b.items.map(x=>[x.q.id,x]))}}
 function mockUnits(qs,t){const units=[],seen={};
  qs.filter(q=>q.type===t).forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]={tps:[],ids:[]};units.push(seen[q.group])}seen[q.group].tps.push(q.topic);seen[q.group].ids.push(q.id)}else units.push({topic:q.topic,ids:[q.id]})});
  /* Nhóm câu tính theo chủ đề chiếm đa số trong nhóm */
  units.forEach(u=>{if(u.tps)u.topic=u.tps.reduce((m,x)=>u.tps.filter(y=>y===x).length>u.tps.filter(y=>y===m).length?x:m,u.tps[0])});
  return units}
 function mockPick(cfg,pool){
- const all=[];BLUEPRINT.forEach(([t])=>mockUnits(pool.qs,t).forEach(u=>{u.t=t;all.push(u)}));
+ const all=[],K=pool.K;
+ /* Bỏ đơn vị gồm toàn câu trùng; nhóm trùng một phần vẫn giữ nhưng không ra cùng đề với bản kia */
+ BLUEPRINT.forEach(([t])=>mockUnits(pool.qs,t).forEach(u=>{if(u.ids.every(i=>K.get(i).dup))return;u.t=t;const x=K.get(u.ids[0]);u.g=x.q.group||"";u.gk=x.gk;u.ks=u.ids.map(i=>K.get(i).k);all.push(u)}));
+ const free=(u,S)=>!u.ks.some(k=>S.has(k))&&(!u.gk||!S.has("G"+u.gk)||S.get("G"+u.gk)===u.g),mark=(u,S)=>{u.ks.forEach(k=>S.set(k,1));if(u.gk)S.set("G"+u.gk,u.g)};
  const tyTot=BLUEPRINT.reduce((a,[t])=>a+(+cfg.ty[t]||0),0);
  let best=null;
  for(let k=0;k<300;k++){
-  const ty=Object.assign({},cfg.ty),tp=Object.assign({},cfg.tp),parts={},used=new Set();let n=0;
+  const ty=Object.assign({},cfg.ty),tp=Object.assign({},cfg.tp),parts={},used=new Set(),S=new Map();let n=0;
   BLUEPRINT.forEach(([t])=>parts[t]=[]);
   let U=shuffle(all);if(k%2)U=U.sort((a,b)=>b.ids.length-a.ids.length);
-  U.forEach(u=>{const z=u.ids.length;if((ty[u.t]||0)>=z&&(tp[u.topic]||0)>=z){ty[u.t]-=z;tp[u.topic]-=z;n+=z;parts[u.t].push(u.ids);used.add(u)}});
-  if(!best||n>best.n)best={n,ty,tp,parts,used};
+  U.forEach(u=>{const z=u.ids.length;if((ty[u.t]||0)>=z&&(tp[u.topic]||0)>=z&&free(u,S)){mark(u,S);ty[u.t]-=z;tp[u.topic]-=z;n+=z;parts[u.t].push(u.ids);used.add(u)}});
+  if(!best||n>best.n)best={n,ty,tp,parts,used,S};
   if(n===tyTot)break}
- const {ty,tp,parts,used}=best,short=[];
+ const {ty,tp,parts,used,S}=best,short=[];
  Object.entries(tp).forEach(([t,r])=>{if(r>0)short.push(`${t}: thiếu ${r}`)});
- shuffle(all).forEach(u=>{if(used.has(u))return;const z=u.ids.length;if((ty[u.t]||0)>=z){ty[u.t]-=z;parts[u.t].push(u.ids);used.add(u)}});
+ shuffle(all).forEach(u=>{if(used.has(u)||!free(u,S))return;const z=u.ids.length;if((ty[u.t]||0)>=z){mark(u,S);ty[u.t]-=z;parts[u.t].push(u.ids);used.add(u)}});
  BLUEPRINT.forEach(([t])=>{if(ty[t]>0)short.push(`${TYPES[t]}: thiếu ${ty[t]} câu`)});
  const ids=[];BLUEPRINT.forEach(([t])=>parts[t].forEach(u=>ids.push(...u)));
  return {ids,short,parts}}
@@ -1474,7 +1506,7 @@ function drawMockPanel(L){
 let mxDirty=false;
 function drawMockAdmin(){
  if(mxDirty)return;const cfg=mockCfg(),pool=mockPool(cfg);
- const cnt=(t,tp)=>pool.qs.filter(q=>q.type===t&&q.topic===tp).length;
+ const cnt=(t,tp)=>pool.qs.filter(q=>q.type===t&&q.topic===tp&&!pool.K.get(q.id).dup).length;
  $("mxTable").innerHTML=`<tr><td><b>Chủ đề</b></td><td><b>Số câu trong đề</b></td><td><b>Ngân hàng đang có</b></td></tr>`+
   TOPICS.map(tp=>`<tr><td>${esc(tp)}</td><td><input type="number" min="0" max="25" data-tp="${esc(tp)}" value="${+cfg.tp[tp]||0}" style="width:64px"></td><td class="small">${BLUEPRINT.map(([t])=>`${TYPES[t]} ${cnt(t,tp)}`).join(" · ")}</td></tr>`).join("")+
   `<tr><td><b>Cộng</b></td><td><b id="mxTpSum"></b></td><td></td></tr>`;
@@ -1504,7 +1536,7 @@ function drawVip(){drawVip0();const m=libCat==="mock",H=status(MOCK_KEY).H;
  if(m){$("libTitle").textContent="Thi thử trực tuyến";drawMockPanel($("libList"))}}
 /* ===== Ngân hàng câu hỏi chung: học sinh chỉ thấy số lượng và ma trận đề ===== */
 let bSrc="all",bTopic="all",bQ="",bShow=40,bOpen=false,vipFull=false;
-function bankCount(items){const n={};items.forEach(x=>{const k=x.q.type+"|"+x.q.topic;n[k]=(n[k]||0)+1});return n}
+function bankCount(items){const n={};items.forEach(x=>{if(x.dup)return;const k=x.q.type+"|"+x.q.topic;n[k]=(n[k]||0)+1});return n}
 const statKey=n=>JSON.stringify(Object.keys(n||{}).sort().map(k=>[k,n[k]]));
 /* Tài khoản thường không đọc được đề VIP nên không tự đếm đủ: Quản trị ghi sẵn tổng số câu vào meta/settings */
 function syncStat(){
@@ -1534,13 +1566,17 @@ function drawBank(){
   `<tr><th>Cộng</th>${T.map(t=>`<th>${sum(TP.map(tp=>at(t,tp)))}</th>`).join("")}<th>${sum(T.map(t=>sum(TP.map(tp=>at(t,tp)))))}</th></tr>`;
  $("bankInfo").textContent=`Ngân hàng hiện có ${all} câu hỏi. Đề thi thử trực tuyến được rút từ đây.`;
  $("bMxNote").textContent="Thống kê theo chủ đề và dạng câu"+(acc.admin?", gồm cả đề ẩn và kho riêng.":".");
+ const D=acc.admin?own.filter(x=>x.dup):[];$("bDup").hidden=!D.length;
+ if(D.length){const df=D.filter(x=>x.diff).length;$("bDup").innerHTML=`<summary>Đã tự loại ${D.length} câu trùng, mỗi câu chỉ tính một lần${df?`. <b class="badt">${df} câu có đáp án khác nhau giữa hai bản, thầy cô nên xem lại</b>`:""}</summary><div style="overflow-x:auto"><table class="ltx"><tr><th>Câu</th><th>Bản đang dùng</th><th>Bản trùng</th><th>Đáp án</th></tr>${D.map(x=>`<tr><td>${cut(x.q.stem)}</td><td>${esc(x.dup.src)}</td><td>${esc(x.src)}</td><td>${x.diff?`<b class="badt">Khác nhau</b>`:"Giống nhau"}</td></tr>`).join("")}</table></div>`;math($("bDup"))}
  const open=acc.admin&&bOpen;
  $("bDetBar").hidden=!acc.admin;$("bDetail").hidden=!open;
  $("bDetBtn").textContent=open?"Ẩn chi tiết câu hỏi":"Xem chi tiết câu hỏi";$("bDetBtn").setAttribute("aria-expanded",open);
  if(open)drawBankDetail(own);else $("blist").innerHTML="";
  syncStat();
 }
+const cut=h=>{const t=String(h).replace(/<svg[\s\S]*?<\/svg>|<img[^>]*>/g," [hình] ").replace(/<[^>]*>/g," ").trim(),p=t.split(/(\$[^$]*\$)/);let o="";for(const x of p){if(o.length>110){o+="…";break}o+=x[0]==="$"?x:x.length>140?x.slice(0,120)+"…":x}return o};
 function drawBankDetail(A){
+ A=A.filter(x=>!x.dup);
  const srcs=[["all","Tất cả nguồn"]];A.forEach(x=>{if(!srcs.some(s=>s[0]===x.sk))srcs.push([x.sk,x.src])});
  if(!srcs.some(s=>s[0]===bSrc))bSrc="all";
  const opts=(L,v)=>L.map(([k,l])=>`<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("");
