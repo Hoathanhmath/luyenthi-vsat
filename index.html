@@ -186,7 +186,7 @@ table.ltx{border-collapse:collapse;margin:8px 0}table.ltx td{border:1px solid va
 .keys span:nth-child(2){margin-right:14px}
 .sechead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .sechead .small{margin-left:auto}
-.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px;max-width:760px}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px;max-width:1100px}@media(max-width:860px){.cats{grid-template-columns:minmax(0,1fr)}}
 .cat{display:grid;gap:6px;text-align:left;border-radius:18px;padding:16px 18px;border:3px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;min-height:96px}
 .cat b{font-size:20px;font-weight:800}
 .cat small{font-size:14px;opacity:.9}
@@ -249,6 +249,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
     <button class="btn white" id="bStart">Thi đề mẫu số 01 (90 phút)</button>
     <button class="btn ghost" id="bResume" hidden>Làm tiếp bài đang dở</button>
     <button class="btn ghost" data-go="vip">Thư viện đề</button>
+    <button class="btn ghost" id="bMock">★ Thi thử trực tuyến</button>
     <button class="btn ghost" data-go="practice">Luyện theo chủ đề</button>
    </div>
    <div class="cd"><label for="examDate">Ngày thi của em</label><input type="date" id="examDate"><span id="cdOut"></span></div>
@@ -360,7 +361,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
 <main id="v-vip" class="view">
  <header class="vhero"><div class="wrap">
   <h1>Thư viện đề</h1>
-  <p style="margin-top:12px;font-size:18px;opacity:.92;max-width:42em">Chọn một mục để xem tất cả đề trong mục đó. Mỗi đề đều ghi rõ em đã thi hay chưa, kèm điểm cao nhất và số lần đã làm.</p>
+  <p style="margin-top:12px;font-size:18px;opacity:.92;max-width:42em">Luyện đề mẫu, luyện đề VIP, hoặc thi thử trực tuyến với đề mới rút theo ma trận mỗi lần thi. Mỗi đề đều ghi rõ em đã thi hay chưa, kèm điểm cao nhất và số lần đã làm.</p>
   <div class="cats" id="cats"></div>
   <p style="margin-top:16px" id="vipStatus"></p>
  </div></header>
@@ -423,6 +424,18 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
    <button class="btn" id="edSave">Lưu thay đổi</button><span class="small" id="edDirty"></span>
   </div>
   <p class="msg" id="edMsg"></p>
+ </div>
+ <div class="card" style="margin-top:24px">
+  <h3>Thi thử trực tuyến (★ VIP): ma trận đề</h3>
+  <p class="small">Mỗi lần học sinh VIP bấm "Tạo đề và bắt đầu thi", app rút câu hỏi theo ma trận này thành một đề mới. Ô là số câu theo chủ đề và dạng câu. Dòng "Chủ đề bất kỳ" lấy câu ở mọi chủ đề còn lại. Số trong ngoặc là số câu hiện có.</p>
+  <div style="overflow-x:auto;margin-top:10px"><table class="ltx" id="mxTable"></table></div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;align-items:center">
+   <label class="small">Thời gian (phút) <input id="mxMin" type="number" min="5" max="180" style="width:80px"></label>
+   <label class="small"><input type="checkbox" id="mxBank"> Lấy câu từ Ngân hàng câu hỏi</label>
+   <label class="small"><input type="checkbox" id="mxExams"> Lấy câu từ các đề đã đăng (kể cả đề đang ẩn)</label>
+  </div>
+  <p class="small" id="mxCheck" style="margin-top:8px"></p>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" id="mxSave">Lưu ma trận</button><button class="btn alt" id="mxReset">Về mặc định (9-6-5-5)</button><span class="small" id="mxMsg"></span></div>
  </div>
  <div class="card" style="margin-top:24px">
   <h3>Giới thiệu và liên hệ (chân trang)</h3>
@@ -795,7 +808,7 @@ function startVip(id){
  begin(()=>({ids:order,qs,groups:v.groups||{},vip:id,key:"lib:"+id,ans:{},flags:{},i:0,start:Date.now(),dur,left:dur,done:false,title:(v.tier==="free"?"":"VIP · ")+String(v.title||"Đề thi")}));
 }
 function openExam(){go("exam");drawExam();clearInterval(tick);let last=Date.now();
- tick=setInterval(()=>{const now=Date.now();exam.left-=Math.round((now-last)/1000);last=now;if(exam.left<=0){exam.left=0;finish()}drawTimer();save(K.exam,exam)},1000);drawTimer()}
+ tick=setInterval(()=>{const now=Date.now();if(exam.mock)exam.left=exam.dur-Math.floor((now-exam.start)/1000);else exam.left-=Math.round((now-last)/1000);last=now;if(exam.left<=0){exam.left=0;finish()}drawTimer();save(K.exam,exam)},1000);drawTimer()}
 function drawTimer(){const s=Math.max(0,exam.left);$("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");$("timer").classList.toggle("low",s<300)}
 function drawExam(){
  const q=byId(exam.ids[exam.i]),box=$("qbox");
@@ -826,6 +839,7 @@ $("bSubmit").onclick=()=>{
  ask("Nộp bài?",left?`Em còn ${left} câu chưa trả lời. Sau khi nộp sẽ không sửa được bài.`:"Em đã trả lời tất cả các câu. Sau khi nộp sẽ không sửa được bài.","Nộp bài",finish);
 };
 $("bStart").onclick=()=>{if(siteCfg.hideFixed)go("vip");else begin(buildFixed)};
+$("bMock").onclick=()=>{libCat="mock";libF="all";go("vip")};
 $("bResume").onclick=()=>{if(exam&&!exam.done)openExam()};
 
 function finish(){
@@ -1378,6 +1392,83 @@ $("ctSave").addEventListener("click",async()=>{
  catch(e){$("ctMsg").textContent="Lưu không được: "+(e.message||e)}
  $("ctSave").disabled=false;
 });
+/* ===== Thi thử trực tuyến ===== */
+const MOCK_KEY="thi-thu";
+function mockCfg(){const m=siteCfg.mock||{};const mx=Object.assign({},m.mx||{});
+ if(!m.mx)BLUEPRINT.forEach(([t,n])=>mx[t+"|*"]=n);
+ return {minutes:Math.max(5,Math.min(180,+m.minutes||90)),bank:m.bank!==false,exams:m.exams!==false,mx}}
+function mockPool(cfg){
+ const qs=[],G={};
+ if(cfg.bank)allQ().forEach(q=>{if(!validQ(q))qs.push(q)});
+ if(cfg.exams)vipExams.forEach(v=>(Array.isArray(v.questions)?v.questions:[]).forEach(q=>{if(validQ(q))return;
+  const c=Object.assign({},q,{id:"vip:"+v.id+":"+q.id,_ext:1});if(q.group){c.group="vip:"+v.id+":"+q.group;if(v.groups&&v.groups[q.group]!=null)G[c.group]=v.groups[q.group]}qs.push(c)}));
+ return {qs,G};
+}
+function mockUnits(qs,t){const units=[],seen={};
+ qs.filter(q=>q.type===t).forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]={topic:q.topic,ids:[]};units.push(seen[q.group])}seen[q.group].ids.push(q.id)}else units.push({topic:q.topic,ids:[q.id]})});
+ return units}
+function mockPick(cfg,pool){
+ const ids=[],short=[];
+ BLUEPRINT.forEach(([t])=>{
+  let units=shuffle(mockUnits(pool.qs,t));const take=(ok,n)=>{let got=[];units=units.filter(u=>{if(got.length<n&&ok(u)&&got.length+u.ids.length<=n){got=got.concat(u.ids);return false}return true});return got};
+  const cells=TOPICS.map(tp=>[tp,+cfg.mx[t+"|"+tp]||0]).filter(([,n])=>n>0);
+  let out=[];
+  cells.forEach(([tp,n])=>{const g=take(u=>u.topic===tp,n);out=out.concat(g);if(g.length<n)short.push(`${TYPES[t]} – ${tp}: thiếu ${n-g.length}`)});
+  const any=+cfg.mx[t+"|*"]||0,missing=cells.reduce((s,[,n])=>s+n,0)-out.length;
+  const g=take(()=>true,any+missing);out=out.concat(g);
+  if(g.length<any+missing)short.push(`${TYPES[t]}: thiếu ${any+missing-g.length} câu so với ma trận`);
+  ids.push(...out)});
+ return {ids,short}}
+function buildMock(){
+ const cfg=mockCfg(),pool=mockPool(cfg),{ids}=mockPick(cfg,pool),dur=cfg.minutes*60;
+ const qs=pool.qs.filter(q=>q._ext&&ids.includes(q.id));
+ return {ids,qs,groups:pool.G,mock:true,key:MOCK_KEY,ans:{},flags:{},i:0,start:Date.now(),dur,left:dur,done:false,title:"Thi thử trực tuyến"}}
+function startMock(){
+ if(!acc.uid||!hasPro())return;
+ const cfg=mockCfg(),p=mockPick(cfg,mockPool(cfg));
+ if(!p.ids.length){ask("Chưa tạo được đề","Ngân hàng chưa có câu hỏi phù hợp với ma trận. Em hãy báo thầy cô.","Đã hiểu",()=>{});return}
+ ask("Bắt đầu thi thử?",`Đề gồm ${p.ids.length} câu, làm trong ${cfg.minutes} phút. Đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp. Mỗi lần thi là một đề mới.`,"Bắt đầu thi",()=>begin(buildMock));
+}
+function mockTotal(mx){return Object.values(mx).reduce((s,n)=>s+(+n||0),0)}
+function drawMockPanel(L){
+ const cfg=mockCfg(),ok=acc.uid&&hasPro(),st=status(MOCK_KEY),H=st.H;
+ const best=H.length?H.reduce((m,h)=>h.score>m.score?h:m,H[0]):null;
+ let h=`<div class="vcard vip ${ok?"":"lock"}" style="grid-column:1/-1"><div class="meta"><span class="badge vip">★ VIP</span><span class="tag">${mockTotal(cfg.mx)} câu</span><span class="tag">${cfg.minutes} phút</span><span class="tag">Đề mới mỗi lần thi</span></div>
+ <h3>Thi thử trực tuyến theo ma trận đề</h3>
+ <p class="small">Mỗi lần thi, app rút câu hỏi từ ngân hàng đề theo đúng ma trận thầy cô đặt, nên không lần nào giống lần nào. Thi như thật: đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp; nộp xong mới xem được đáp án và lời giải.</p>
+ ${best?`<p class="res">Điểm cao nhất <b>${esc(best.score)}/${esc(best.max||150)}</b> · ${H.length} lần thi · lần gần nhất ${esc(H[H.length-1].date)}</p>`:""}
+ <div><button class="btn ${ok?"acc":"alt"}" id="mockGo" ${ok?"":"disabled"}>${!ok?"Cần tài khoản VIP":st.s==="doing"?"Làm tiếp bài thi thử":"Tạo đề và bắt đầu thi"}</button></div></div>`;
+ if(H.length)h+=`<div class="vcard" style="grid-column:1/-1"><h3>Lịch sử thi thử của em</h3><ul class="hist">${H.slice().reverse().slice(0,10).map(x=>`<li><span>${esc(x.date)} · ${esc(x.mins)} phút</span><b>${esc(x.score)}/${esc(x.max||150)}</b></li>`).join("")}</ul></div>`;
+ L.innerHTML=h;
+ const b=$("mockGo");if(b&&ok)b.onclick=()=>{if(exam&&!exam.done&&exam.key===MOCK_KEY)openExam();else startMock()};
+}
+/* Quản trị: ma trận */
+let mxDirty=false;
+function drawMockAdmin(){
+ if(mxDirty)return;const cfg=mockCfg(),pool=mockPool(cfg);
+ const cnt=(t,tp)=>pool.qs.filter(q=>q.type===t&&(tp==="*"||q.topic===tp)).length;
+ const rows=TOPICS.concat(["*"]);
+ $("mxTable").innerHTML=`<tr><td><b>Chủ đề</b></td>${BLUEPRINT.map(([t])=>`<td><b>${TYPES[t]}</b></td>`).join("")}</tr>`+
+  rows.map(tp=>`<tr><td>${tp==="*"?"<i>Chủ đề bất kỳ</i>":esc(tp)}</td>${BLUEPRINT.map(([t])=>`<td><input type="number" min="0" max="30" data-mx="${t}|${esc(tp)}" value="${+cfg.mx[t+"|"+tp]||0}" style="width:56px"> <span class="small">(${cnt(t,tp)})</span></td>`).join("")}</tr>`).join("")+
+  `<tr><td><b>Cộng</b></td>${BLUEPRINT.map(([t])=>`<td><b data-mxs="${t}"></b></td>`).join("")}</tr>`;
+ $("mxMin").value=cfg.minutes;$("mxBank").checked=cfg.bank;$("mxExams").checked=cfg.exams;mxCheck();
+}
+function mxRead(){const mx={};document.querySelectorAll("[data-mx]").forEach(i=>{const n=Math.max(0,Math.min(30,parseInt(i.value)||0));mx[i.dataset.mx]=n});
+ return {minutes:Math.max(5,Math.min(180,+$("mxMin").value||90)),bank:$("mxBank").checked,exams:$("mxExams").checked,mx}}
+function mxCheck(){const c=mxRead();
+ BLUEPRINT.forEach(([t,n])=>{const s=Object.entries(c.mx).filter(([k])=>k.startsWith(t+"|")).reduce((a,[,v])=>a+v,0);const e=document.querySelector(`[data-mxs="${t}"]`);if(e)e.textContent=s});
+ const p=mockPick(c,mockPool(c)),tot=mockTotal(c.mx);
+ $("mxCheck").innerHTML=`Tổng <b>${tot}</b> câu = <b>${tot*PTS}</b> điểm. `+(p.short.length?`<span style="color:var(--bad)">Ngân hàng chưa đủ câu: ${p.short.map(esc).join("; ")}. Đề sẽ ít câu hơn ma trận.</span>`:`<span style="color:var(--ok)">Đủ câu hỏi để tạo đề.</span>`)}
+document.addEventListener("input",e=>{if(e.target.closest("#mxTable")||["mxMin","mxBank","mxExams"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
+document.addEventListener("change",e=>{if(["mxBank","mxExams"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
+$("mxReset").addEventListener("click",()=>{document.querySelectorAll("[data-mx]").forEach(i=>{const[t,tp]=i.dataset.mx.split("|");i.value=tp==="*"?BLUEPRINT.find(b=>b[0]===t)[1]:0});$("mxMin").value=90;mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()});
+$("mxSave").addEventListener("click",async()=>{const c=mxRead();$("mxSave").disabled=true;$("mxMsg").textContent="Đang lưu…";
+ try{await acc.db.doc("meta/settings").set({mock:c},{mergeFields:["mock"]});mxDirty=false;$("mxMsg").textContent="Đã lưu ma trận."}catch(e){$("mxMsg").textContent="Lưu không được: "+(e.message||e)}
+ $("mxSave").disabled=false});
+function drawVip(){drawVip0();const m=libCat==="mock",H=status(MOCK_KEY).H;
+ $("cats").insertAdjacentHTML("beforeend",`<button class="cat vipc" data-cat="mock" aria-pressed="${m}"><b>★ Thi thử trực tuyến</b><small>${hasPro()?(H.length?`Đề mới theo ma trận · em đã thi ${H.length} lần`:"Đề mới theo ma trận mỗi lần thi"):"dành cho tài khoản VIP"}</small></button>`);
+ $("libFilter").style.display=m?"none":"";document.querySelector(".legend2").style.display=m?"none":"";
+ if(m){$("libTitle").textContent="Thi thử trực tuyến";drawMockPanel($("libList"))}}
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
@@ -1404,15 +1495,15 @@ function card(v,tier){
  const cls=!ok?"alt":st.s==="doing"?"acc":st.s==="done"?"alt":(tier==="free"?"":"acc");
  return `<div class="vcard ${tier} ${ok?"":"lock"} ${st.s==="done"?"isdone":""}"><div class="meta">${badge}${stl}<span class="tag">${esc(v.n)} câu</span><span class="tag">${esc(+v.minutes||30)} phút</span></div><h3>${esc(v.title||"Đề thi")}</h3><p class="small">${esc(v.desc||"")}</p>${res}<button class="btn ${cls}" ${data} data-st="${st.s}" ${ok?"":"disabled"}>${label}</button></div>`;
 }
-function drawVip(){
+function drawVip0(){
  const st=$("vipStatus"),lk=$("vipLock");
  if(!acc.ready)st.textContent="Đang kiểm tra tài khoản…";
  else if(!acc.uid)st.textContent="Em đang dùng app ở chế độ khách: làm được đề thi mẫu, đề VIP cần đăng nhập.";
  else st.innerHTML=`<span class="role ${role()}">${ROLE[role()]}</span> `+(acc.admin?"Tài khoản quản trị: xem và làm được mọi đề.":acc.pro?"Tài khoản VIP: đã mở khóa toàn bộ đề VIP.":"Tài khoản thông thường: làm được mọi đề thi mẫu.");
  const cnt=c=>{const L=libItems(c);return [L.length,L.filter(v=>status(v.key).s==="done").length]};
  const [m1,m2]=cnt("mau"),[v1,v2]=cnt("vip");
- $("cats").innerHTML=`<button class="cat" data-cat="mau" aria-pressed="${libCat==="mau"}"><b>Đề thi mẫu</b><small>${m1} đề · em đã thi ${m2}, còn ${m1-m2} đề chưa thi</small></button>`+
-  `<button class="cat vipc" data-cat="vip" aria-pressed="${libCat==="vip"}"><b>★ Đề thi VIP</b><small>${hasPro()?`${v1} đề · `:""}${hasPro()?`em đã thi ${v2}, còn ${v1-v2} đề chưa thi`:"dành cho tài khoản VIP"}</small></button>`;
+ $("cats").innerHTML=`<button class="cat" data-cat="mau" aria-pressed="${libCat==="mau"}"><b>Luyện đề mẫu</b><small>${m1} đề · em đã thi ${m2}, còn ${m1-m2} đề chưa thi</small></button>`+
+  `<button class="cat vipc" data-cat="vip" aria-pressed="${libCat==="vip"}"><b>★ Luyện đề VIP</b><small>${hasPro()?`${v1} đề · `:""}${hasPro()?`em đã thi ${v2}, còn ${v1-v2} đề chưa thi`:"dành cho tài khoản VIP"}</small></button>`;
  const tier=libCat==="mau"?"free":"vip";
  $("libBand").className="band "+(tier==="vip"?"libvip":"freeband");
  $("libBadge").innerHTML=tier==="free"?`<span class="badge free">ĐỀ MẪU</span>`:`<span class="badge vip">★ VIP</span>`;
@@ -1462,7 +1553,7 @@ async function drawAdmin(){
  const va=$("vipAdminList");va.innerHTML=vipExams.length?"":`<p class="small" style="margin-top:8px">Chưa có đề VIP.</p>`;
  vipExams.forEach(v=>{const d=document.createElement("div");d.className="urow";const s=document.createElement("span");s.innerHTML=(isVip(v)?`<span class="badge vip">★ VIP</span> `:`<span class="badge free">ĐỀ MẪU</span> `)+esc(`${v.title||v.id} · ${(v.questions||[]).length} câu`);d.appendChild(s);
   const g=document.createElement("span");g.style.cssText="display:flex;gap:8px;flex-wrap:wrap";if(v.hidden)s.innerHTML+=` <span class="small">· đang ẩn</span>`;g.innerHTML=`<button class="btn" data-vedit="${esc(v.id)}">Sửa</button><button class="btn alt" data-vtier="${esc(v.id)}">${isVip(v)?"Chuyển sang Đề mẫu":"Chuyển sang ★ VIP"}</button><button class="btn alt" data-vhide="${esc(v.id)}">${v.hidden?"Hiện lại":"Ẩn đề"}</button><button class="btn alt" data-vdel="${esc(v.id)}">Xóa đề</button>`;d.appendChild(g);va.appendChild(d)});
- drawBuiltin();
+ drawBuiltin();drawMockAdmin();
  if(!$("vipImp").value)$("vipImp").placeholder=JSON.stringify({id:"de-vip-02",title:"Đề VIP 02",desc:"Mô tả ngắn",minutes:45,groups:{},questions:SAMPLE.questions.slice(0,2)},null,1);
 }
 let uqT=null;
