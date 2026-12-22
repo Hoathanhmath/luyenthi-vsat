@@ -433,8 +433,9 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
  </div>
  <div class="card" style="margin-top:24px">
   <h3>Thi thử trực tuyến (★ VIP): ma trận đề</h3>
-  <p class="small">Mỗi lần học sinh VIP bấm "Tạo đề và bắt đầu thi", app rút câu hỏi theo ma trận này thành một đề mới. Ô là số câu theo chủ đề và dạng câu. Dòng "Chủ đề bất kỳ" lấy câu ở mọi chủ đề còn lại. Số trong ngoặc là số câu hiện có.</p>
+  <p class="small">Mỗi lần học sinh VIP bấm "Tạo đề và bắt đầu thi", app rút câu hỏi theo ma trận này thành một đề mới. Thầy đặt số câu cho từng chủ đề (mạch kiến thức) và số câu cho từng dạng; app tự phân câu của mỗi chủ đề vào các dạng sao cho khớp cả hai, nên mỗi đề một kiểu phân bố khác nhau.</p>
   <div style="overflow-x:auto;margin-top:10px"><table class="ltx" id="mxTable"></table></div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:center"><b class="small">Số câu mỗi dạng:</b><span id="mxTy" style="display:flex;gap:14px;flex-wrap:wrap"></span></div>
   <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;align-items:center">
    <label class="small">Thời gian (phút) <input id="mxMin" type="number" min="5" max="180" style="width:80px"></label>
    <label class="small"><input type="checkbox" id="mxBank"> Lấy câu từ Ngân hàng câu hỏi</label>
@@ -443,7 +444,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
    <label class="small"><input type="checkbox" id="mxMixO"> Trộn phương án A–D (câu nhiều lựa chọn)</label>
   </div>
   <p class="small" id="mxCheck" style="margin-top:8px"></p>
-  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" id="mxSave">Lưu ma trận</button><button class="btn alt" id="mx01">Dùng ma trận đề minh họa V-SAT 2025–2026</button><button class="btn alt" id="mxReset">Chỉ theo dạng câu (9-6-5-5)</button><span class="small" id="mxMsg"></span></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" id="mxSave">Lưu ma trận</button><button class="btn alt" id="mx01">Dùng ma trận theo đề minh họa ĐH Cần Thơ</button><span class="small" id="mxMsg"></span></div>
  </div>
  <div class="card" style="margin-top:24px">
   <h3>Giới thiệu và liên hệ (chân trang)</h3>
@@ -1111,7 +1112,7 @@ const TX={
   t=t.replace(/[{}]/g,"").replace(/[ \t]+/g," ").replace(/\s*<br>\s*/g,"<br>");
   return t},
  num(s){s=String(s).replace(/\$/g,"").replace(/\{,\}/g,",").replace(/[{}\s]/g,"").replace(/−/g,"-").replace(/,/g,".");const v=parseFloat(s);return isFinite(v)?v:null},
- topicOf(txt,cands){const T=[["Mũ – Logarit",/log|lãi|\^\{?x|mũ/i],["Dãy số",/dãy số|cấp số|u_n|u_\{n/i],["Nguyên hàm – Tích phân",/\\int|nguyên hàm|tích phân|diện tích hình phẳng/i],["Tọa độ Oxyz",/Oxyz|mặt phẳng \(|mặt cầu|vectơ|\\vec/i],["Xác suất",/xác suất|biến cố|P\(/i],["Thống kê",/ghép nhóm|phương sai|độ lệch chuẩn|trung bình|tứ phân vị|mẫu số liệu/i],["Hình học không gian",/hình chóp|lăng trụ|khối|\\perp\s*\(|góc nhị diện|hình lập phương/i],["Hàm số – Đạo hàm",/đạo hàm|hàm số|cực trị|đồng biến|nghịch biến|tiệm cận|f'/i],["Lượng giác",/lượng giác|\\sin|\\cos|\\tan|\\cot/i],["Vectơ",/vectơ|\\vec|\\overrightarrow/i]];
+ topicOf(txt,cands){const T=[["Mũ – Logarit",/log|lãi|\^\{?x|mũ/i],["Dãy số",/dãy số|cấp số|u_n|u_\{n/i],["Nguyên hàm – Tích phân",/\\int|nguyên hàm|tích phân|diện tích hình phẳng/i],["Tọa độ Oxyz",/Oxyz|mặt phẳng \(|mặt cầu|vectơ|\\vec/i],["Xác suất",/xác suất|biến cố|P\(/i],["Thống kê",/ghép nhóm|phương sai|độ lệch chuẩn|trung bình|tứ phân vị|mẫu số liệu/i],["Hình học không gian",/hình chóp|lăng trụ|khối|\\perp\s*\(|góc nhị diện|hình lập phương/i],["Hàm số – Đạo hàm",/đạo hàm|hàm số|cực trị|đồng biến|nghịch biến|tiệm cận|f'/i]];
   let best=null,bs=0;T.forEach(([n,re])=>{if(cands&&!cands.includes(n))return;const k=(txt.match(new RegExp(re.source,"gi"))||[]).length;if(k>bs){bs=k;best=n}});
   return best||(cands&&cands[0])||"Hàm số – Đạo hàm"},
  topicNames(name){const M=[["Hàm số – Đạo hàm",/đạo hàm|hàm số/i],["Nguyên hàm – Tích phân",/nguyên hàm|tích phân/i],["Tọa độ Oxyz",/oxyz|tọa độ/i],["Xác suất",/xác suất/i],["Thống kê",/thống kê/i],["Hình học không gian",/không gian/i],["Dãy số",/dãy số|cấp số/i],["Mũ – Logarit",/logarit|mũ/i],["Lượng giác",/lượng giác/i],["Vectơ",/vectơ|vecto/i]];
@@ -1402,9 +1403,11 @@ $("ctSave").addEventListener("click",async()=>{
 });
 /* ===== Thi thử trực tuyến ===== */
 const MOCK_KEY="thi-thu";
-const MX01={"ds|Dãy số":1,"ds|Hàm số – Đạo hàm":2,"ds|Tọa độ Oxyz":2,"ds|Xác suất":2,"ds|Lượng giác":1,"ds|Hình học không gian":1,"tn|Nguyên hàm – Tích phân":3,"tn|Thống kê":3,"ghep|Hàm số – Đạo hàm":2,"ghep|Hình học không gian":1,"ghep|Tọa độ Oxyz":1,"ghep|Vectơ":1,"tl|Nguyên hàm – Tích phân":1,"tl|Mũ – Logarit":1,"tl|Hàm số – Đạo hàm":1,"tl|Xác suất":1,"tl|Tọa độ Oxyz":1};
+const MXT={"Hàm số – Đạo hàm":4,"Mũ – Logarit":2,"Nguyên hàm – Tích phân":5,"Hình học không gian":2,"Tọa độ Oxyz":5,"Thống kê":3,"Xác suất":3,"Dãy số":1};
+const TY0=Object.fromEntries(BLUEPRINT.map(([t,n])=>[t,n]));
 function mockCfg(){const m=siteCfg.mock||{};
- return {minutes:Math.max(5,Math.min(180,+m.minutes||90)),bank:m.bank!==false,exams:m.exams!==false,mixQ:m.mixQ!==false,mixO:m.mixO!==false,mx:Object.assign({},m.mx||MX01)}}
+ return {minutes:Math.max(5,Math.min(180,+m.minutes||90)),bank:m.bank!==false,exams:m.exams!==false,mixQ:m.mixQ!==false,mixO:m.mixO!==false,
+  tp:Object.assign({},m.tp||MXT),ty:Object.assign({},TY0,m.ty||{})}}
 /* Ngân hàng chung: câu cài sẵn + câu thầy cô thêm + câu trong mọi đề đã đăng */
 function bankAll(o){
  const items=[],G={};
@@ -1420,16 +1423,21 @@ function mockUnits(qs,t){const units=[],seen={};
  qs.filter(q=>q.type===t).forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]={topic:q.topic,ids:[]};units.push(seen[q.group])}seen[q.group].ids.push(q.id)}else units.push({topic:q.topic,ids:[q.id]})});
  return units}
 function mockPick(cfg,pool){
- const ids=[],short=[],parts={};
- BLUEPRINT.forEach(([t])=>{
-  let units=shuffle(mockUnits(pool.qs,t));const got=[];
-  const take=(ok,n)=>{let c=0;units=units.filter(u=>{if(c<n&&ok(u)&&c+u.ids.length<=n){c+=u.ids.length;got.push(u.ids);return false}return true});return c};
-  const cells=TOPICS.map(tp=>[tp,+cfg.mx[t+"|"+tp]||0]).filter(([,n])=>n>0);
-  let missing=0;
-  cells.forEach(([tp,n])=>{const c=take(u=>u.topic===tp,n);if(c<n){missing+=n-c;short.push(`${TYPES[t]} – ${tp}: thiếu ${n-c}`)}});
-  const need=(+cfg.mx[t+"|*"]||0)+missing,c=take(()=>true,need);
-  if(c<need)short.push(`${TYPES[t]}: thiếu ${need-c} câu so với ma trận`);
-  parts[t]=got;got.forEach(u=>ids.push(...u))});
+ const all=[];BLUEPRINT.forEach(([t])=>mockUnits(pool.qs,t).forEach(u=>{u.t=t;all.push(u)}));
+ const tyTot=BLUEPRINT.reduce((a,[t])=>a+(+cfg.ty[t]||0),0);
+ let best=null;
+ for(let k=0;k<300;k++){
+  const ty=Object.assign({},cfg.ty),tp=Object.assign({},cfg.tp),parts={},used=new Set();let n=0;
+  BLUEPRINT.forEach(([t])=>parts[t]=[]);
+  let U=shuffle(all);if(k%2)U=U.sort((a,b)=>b.ids.length-a.ids.length);
+  U.forEach(u=>{const z=u.ids.length;if((ty[u.t]||0)>=z&&(tp[u.topic]||0)>=z){ty[u.t]-=z;tp[u.topic]-=z;n+=z;parts[u.t].push(u.ids);used.add(u)}});
+  if(!best||n>best.n)best={n,ty,tp,parts,used};
+  if(n===tyTot)break}
+ const {ty,tp,parts,used}=best,short=[];
+ Object.entries(tp).forEach(([t,r])=>{if(r>0)short.push(`${t}: thiếu ${r}`)});
+ shuffle(all).forEach(u=>{if(used.has(u))return;const z=u.ids.length;if((ty[u.t]||0)>=z){ty[u.t]-=z;parts[u.t].push(u.ids);used.add(u)}});
+ BLUEPRINT.forEach(([t])=>{if(ty[t]>0)short.push(`${TYPES[t]}: thiếu ${ty[t]} câu`)});
+ const ids=[];BLUEPRINT.forEach(([t])=>parts[t].forEach(u=>ids.push(...u)));
  return {ids,short,parts}}
 const MXL="ABCD";
 function mixTN(q){
@@ -1449,11 +1457,11 @@ function startMock(){
  if(!p.ids.length){ask("Chưa tạo được đề","Ngân hàng chưa có câu hỏi phù hợp với ma trận. Em hãy báo thầy cô.","Đã hiểu",()=>{});return}
  ask("Bắt đầu thi thử?",`Đề gồm ${p.ids.length} câu, làm trong ${cfg.minutes} phút. Đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp. Mỗi lần thi là một đề mới.`,"Bắt đầu thi",()=>begin(buildMock));
 }
-function mockTotal(mx){return Object.values(mx).reduce((s,n)=>s+(+n||0),0)}
+function mockTotal(c){return BLUEPRINT.reduce((a,[t])=>a+(+c.ty[t]||0),0)}
 function drawMockPanel(L){
  const cfg=mockCfg(),ok=acc.uid&&hasPro(),st=status(MOCK_KEY),H=st.H;
  const best=H.length?H.reduce((m,h)=>h.score>m.score?h:m,H[0]):null;
- let h=`<div class="vcard vip ${ok?"":"lock"}" style="grid-column:1/-1"><div class="meta"><span class="badge vip">★ VIP</span><span class="tag">${mockTotal(cfg.mx)} câu</span><span class="tag">${cfg.minutes} phút</span><span class="tag">Đề mới mỗi lần thi</span></div>
+ let h=`<div class="vcard vip ${ok?"":"lock"}" style="grid-column:1/-1"><div class="meta"><span class="badge vip">★ VIP</span><span class="tag">${mockTotal(cfg)} câu</span><span class="tag">${cfg.minutes} phút</span><span class="tag">Đề mới mỗi lần thi</span></div>
  <h3>Thi thử trực tuyến theo ma trận đề</h3>
  <p class="small">Mỗi lần thi, app rút câu hỏi từ ngân hàng đề theo đúng ma trận thầy cô đặt, nên không lần nào giống lần nào. Câu hỏi và phương án được trộn. Thi như thật: đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp; nộp xong mới xem được đáp án và lời giải.</p>
  ${best?`<p class="res">Điểm cao nhất <b>${esc(best.score)}/${esc(best.max||150)}</b> · ${H.length} lần thi · lần gần nhất ${esc(H[H.length-1].date)}</p>`:""}
@@ -1466,24 +1474,27 @@ function drawMockPanel(L){
 let mxDirty=false;
 function drawMockAdmin(){
  if(mxDirty)return;const cfg=mockCfg(),pool=mockPool(cfg);
- const cnt=(t,tp)=>pool.qs.filter(q=>q.type===t&&(tp==="*"||q.topic===tp)).length;
- const rows=TOPICS.concat(["*"]);
- $("mxTable").innerHTML=`<tr><td><b>Chủ đề</b></td>${BLUEPRINT.map(([t])=>`<td><b>${TYPES[t]}</b></td>`).join("")}</tr>`+
-  rows.map(tp=>`<tr><td>${tp==="*"?"<i>Chủ đề bất kỳ</i>":esc(tp)}</td>${BLUEPRINT.map(([t])=>`<td><input type="number" min="0" max="30" data-mx="${t}|${esc(tp)}" value="${+cfg.mx[t+"|"+tp]||0}" style="width:56px"> <span class="small">(${cnt(t,tp)})</span></td>`).join("")}</tr>`).join("")+
-  `<tr><td><b>Cộng</b></td>${BLUEPRINT.map(([t])=>`<td><b data-mxs="${t}"></b></td>`).join("")}</tr>`;
+ const cnt=(t,tp)=>pool.qs.filter(q=>q.type===t&&q.topic===tp).length;
+ $("mxTable").innerHTML=`<tr><td><b>Chủ đề</b></td><td><b>Số câu trong đề</b></td><td><b>Ngân hàng đang có</b></td></tr>`+
+  TOPICS.map(tp=>`<tr><td>${esc(tp)}</td><td><input type="number" min="0" max="25" data-tp="${esc(tp)}" value="${+cfg.tp[tp]||0}" style="width:64px"></td><td class="small">${BLUEPRINT.map(([t])=>`${TYPES[t]} ${cnt(t,tp)}`).join(" · ")}</td></tr>`).join("")+
+  `<tr><td><b>Cộng</b></td><td><b id="mxTpSum"></b></td><td></td></tr>`;
+ $("mxTy").innerHTML=BLUEPRINT.map(([t])=>`<label class="small">${TYPES[t]} <input type="number" min="0" max="25" data-ty="${t}" value="${+cfg.ty[t]||0}" style="width:56px"></label>`).join("");
  $("mxMin").value=cfg.minutes;$("mxBank").checked=cfg.bank;$("mxExams").checked=cfg.exams;$("mxMixQ").checked=cfg.mixQ;$("mxMixO").checked=cfg.mixO;mxCheck();
 }
-function mxRead(){const mx={};document.querySelectorAll("[data-mx]").forEach(i=>{const n=Math.max(0,Math.min(30,parseInt(i.value)||0));mx[i.dataset.mx]=n});
- return {minutes:Math.max(5,Math.min(180,+$("mxMin").value||90)),bank:$("mxBank").checked,exams:$("mxExams").checked,mixQ:$("mxMixQ").checked,mixO:$("mxMixO").checked,mx}}
-function mxCheck(){const c=mxRead();
- BLUEPRINT.forEach(([t,n])=>{const s=Object.entries(c.mx).filter(([k])=>k.startsWith(t+"|")).reduce((a,[,v])=>a+v,0);const e=document.querySelector(`[data-mxs="${t}"]`);if(e)e.textContent=s});
- const p=mockPick(c,mockPool(c)),tot=mockTotal(c.mx);
- $("mxCheck").innerHTML=`Tổng <b>${tot}</b> câu = <b>${tot*PTS}</b> điểm. `+(p.short.length?`<span style="color:var(--bad)">Ngân hàng chưa đủ câu: ${p.short.map(esc).join("; ")}. Đề sẽ ít câu hơn ma trận.</span>`:`<span style="color:var(--ok)">Đủ câu hỏi để tạo đề.</span>`)}
-document.addEventListener("input",e=>{if(e.target.closest("#mxTable")||["mxMin","mxBank","mxExams","mxMixQ","mxMixO"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
-document.addEventListener("change",e=>{if(["mxBank","mxExams","mxMixQ","mxMixO"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
-function mxSet(mx){document.querySelectorAll("[data-mx]").forEach(i=>{i.value=+mx[i.dataset.mx]||0});mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}
-$("mx01").addEventListener("click",()=>mxSet(MX01));
-$("mxReset").addEventListener("click",()=>{const m={};BLUEPRINT.forEach(([t,n])=>m[t+"|*"]=n);mxSet(m)});
+function mxRead(){const tp={},ty={},v=i=>Math.max(0,Math.min(25,parseInt(i.value)||0));
+ document.querySelectorAll("[data-tp]").forEach(i=>tp[i.dataset.tp]=v(i));document.querySelectorAll("[data-ty]").forEach(i=>ty[i.dataset.ty]=v(i));
+ return {minutes:Math.max(5,Math.min(180,+$("mxMin").value||90)),bank:$("mxBank").checked,exams:$("mxExams").checked,mixQ:$("mxMixQ").checked,mixO:$("mxMixO").checked,tp,ty}}
+function mxCheck(){const c=mxRead(),tps=Object.values(c.tp).reduce((a,b)=>a+b,0),tot=mockTotal(c);
+ $("mxTpSum").textContent=tps;
+ const p=mockPick(c,mockPool(c));
+ $("mxCheck").innerHTML=`Đề có <b>${tot}</b> câu = <b>${tot*PTS}</b> điểm. `+
+  (tps!==tot?`<span style="color:var(--warn)">Tổng số câu theo chủ đề (${tps}) khác tổng số câu theo dạng (${tot})${tps<tot?"; phần còn thiếu lấy ở chủ đề bất kỳ":""}. </span>`:"")+
+  (p.short.length?`<span style="color:var(--bad)">Ngân hàng chưa đủ câu để khớp ma trận: ${p.short.map(esc).join("; ")}. App sẽ lấy câu cùng dạng ở chủ đề khác bù vào.</span>`:`<span style="color:var(--ok)">Ngân hàng đủ câu để tạo đề đúng ma trận.</span>`)}
+const mxIds=["mxMin","mxBank","mxExams","mxMixQ","mxMixO"];
+const mxTouch=()=>{mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()};
+document.addEventListener("input",e=>{if(e.target.closest("#mxTable")||e.target.closest("#mxTy")||mxIds.includes(e.target.id))mxTouch()});
+document.addEventListener("change",e=>{if(mxIds.includes(e.target.id))mxTouch()});
+$("mx01").addEventListener("click",()=>{document.querySelectorAll("[data-tp]").forEach(i=>i.value=+MXT[i.dataset.tp]||0);document.querySelectorAll("[data-ty]").forEach(i=>i.value=TY0[i.dataset.ty]);mxTouch()});
 $("mxSave").addEventListener("click",async()=>{const c=mxRead();$("mxSave").disabled=true;$("mxMsg").textContent="Đang lưu…";
  try{await acc.db.doc("meta/settings").set({mock:c},{mergeFields:["mock"]});mxDirty=false;$("mxMsg").textContent="Đã lưu ma trận."}catch(e){$("mxMsg").textContent="Lưu không được: "+(e.message||e)}
  $("mxSave").disabled=false});
