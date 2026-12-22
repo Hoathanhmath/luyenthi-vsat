@@ -333,7 +333,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
 <!-- BANK -->
 <main id="v-bank" class="view">
  <section class="band"><div class="wrap">
-  <h2>Ngân hàng câu hỏi</h2>
+  <h2>Ngân hàng câu hỏi chung</h2>
   <p class="small" style="margin-top:6px" id="bankInfo"></p>
   <div class="two">
    <div class="card" id="impCard">
@@ -352,7 +352,13 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
     <pre id="sample" style="font-size:13px;background:var(--bg);border-radius:12px;padding:12px;max-height:340px;overflow:auto"></pre>
    </div>
   </div>
-  <div class="filters" id="bFilter" style="margin-top:24px"></div>
+  <div class="card" style="margin-top:24px"><h3>Số câu trong ngân hàng theo chủ đề và dạng câu</h3><p class="small" id="bMxNote" style="margin-top:4px"></p><div style="overflow-x:auto;margin-top:8px"><table class="ltx" id="bMatrix"></table></div></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;align-items:end">
+   <label class="small">Nguồn câu hỏi<br><select id="bSrc" style="min-height:40px;max-width:360px"></select></label>
+   <label class="small">Chủ đề<br><select id="bTopic" style="min-height:40px"></select></label>
+   <label class="small">Tìm theo nội dung<br><input id="bSearch" style="min-height:40px" placeholder="Ví dụ: tích phân"></label>
+  </div>
+  <div class="filters" id="bFilter" style="margin-top:16px"></div>
   <div class="blist" id="blist"></div>
  </div></section>
 </main>
@@ -432,10 +438,12 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
   <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;align-items:center">
    <label class="small">Thời gian (phút) <input id="mxMin" type="number" min="5" max="180" style="width:80px"></label>
    <label class="small"><input type="checkbox" id="mxBank"> Lấy câu từ Ngân hàng câu hỏi</label>
-   <label class="small"><input type="checkbox" id="mxExams"> Lấy câu từ các đề đã đăng (kể cả đề đang ẩn)</label>
+   <label class="small"><input type="checkbox" id="mxExams"> Lấy câu từ các đề đã đăng (kể cả đề ẩn và kho riêng)</label>
+   <label class="small"><input type="checkbox" id="mxMixQ"> Trộn thứ tự câu trong mỗi phần</label>
+   <label class="small"><input type="checkbox" id="mxMixO"> Trộn phương án A–D (câu nhiều lựa chọn)</label>
   </div>
   <p class="small" id="mxCheck" style="margin-top:8px"></p>
-  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" id="mxSave">Lưu ma trận</button><button class="btn alt" id="mxReset">Về mặc định (9-6-5-5)</button><span class="small" id="mxMsg"></span></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn" id="mxSave">Lưu ma trận</button><button class="btn alt" id="mx01">Dùng ma trận đề minh họa V-SAT 2025–2026</button><button class="btn alt" id="mxReset">Chỉ theo dạng câu (9-6-5-5)</button><span class="small" id="mxMsg"></span></div>
  </div>
  <div class="card" style="margin-top:24px">
   <h3>Giới thiệu và liên hệ (chân trang)</h3>
@@ -481,7 +489,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
     <label class="small">Mô tả<input id="texDesc" style="width:100%"></label>
     <label class="small">Số phút<input id="texMin" type="number" min="5" max="180" style="width:100%"></label>
    </div>
-   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px"><input type="checkbox" id="texVip" checked style="width:22px;height:22px"> <span><span class="badge vip">★ VIP</span> Chỉ tài khoản VIP được làm (bỏ chọn để đưa vào mục Đề thi mẫu)</span></label>
+   <label class="small" style="display:block;margin-top:12px">Lưu vào<select id="texDest" style="width:100%;min-height:44px"><option value="vip">★ Đề VIP (chỉ tài khoản VIP làm được)</option><option value="free">Đề thi mẫu (ai cũng làm được)</option><option value="kho">Chỉ đưa vào Ngân hàng câu hỏi (kho riêng, học sinh không thấy đề; dùng cho thi thử)</option></select></label>
    <div id="texSum" class="small" style="margin-top:8px"></div>
    <div style="overflow-x:auto;margin-top:10px"><table class="ltx" id="texTab"></table></div>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
@@ -510,7 +518,7 @@ const R=String.raw;
 const TYPES={ds:"Đúng/Sai",tn:"Nhiều lựa chọn",ghep:"Ghép cặp",tl:"Trả lời ngắn"};
 const BLUEPRINT=[["ds",9,"#2136d4"],["tn",6,"#ff5a36"],["ghep",5,"#0aa3a3"],["tl",5,"#9b51e0"]];
 const DURATION=90*60, PTS=6;
-const TOPICS=["Hàm số – Đạo hàm","Mũ – Logarit","Nguyên hàm – Tích phân","Hình học không gian","Tọa độ Oxyz","Thống kê","Xác suất","Dãy số"];
+const TOPICS=["Hàm số – Đạo hàm","Mũ – Logarit","Nguyên hàm – Tích phân","Hình học không gian","Tọa độ Oxyz","Thống kê","Xác suất","Dãy số","Lượng giác","Vectơ"];
 
 /* ===== Ngân hàng câu hỏi mẫu (đề minh họa tự biên soạn) ===== */
 const GROUPS={
@@ -851,7 +859,7 @@ function finish(){
  const d=new Date();
  exam.result={score:total,max:exam.ids.length*PTS,topics,parts,mins:Math.max(1,Math.round(((exam.dur||DURATION)-exam.left)/60))};
  const H=load(K.hist,[]);H.push({date:d.toLocaleDateString("vi-VN"),score:total,max:exam.result.max,title:exam.title||"Đề thi thử V-SAT Toán",key:exam.key||"",mins:exam.result.mins,topics});save(K.hist,H.slice(-60));
- const M=load(K.miss,{});exam.ids.forEach(id=>{if(id.startsWith("vip:"))return;if(score(byId(id),exam.ans[id])<PTS)M[id]=1;else delete M[id]});save(K.miss,M);
+ const M=load(K.miss,{});exam.ids.forEach(id=>{if(/^(vip|mx):/.test(id))return;if(score(byId(id),exam.ans[id])<PTS)M[id]=1;else delete M[id]});save(K.miss,M);
  exam.i=0;save(K.exam,exam);showResult();
 }
 function showResult(){
@@ -906,7 +914,7 @@ const SAMPLE={groups:{"nhom1":"Dữ kiện dùng chung cho các câu thuộc nh�
  {id:"gv-gh1",type:"ghep",topic:"Tọa độ Oxyz",stem:"Ghép mỗi ý với kết quả đúng.",items:["Ý 1","Ý 2","Ý 3","Ý 4"],options:["A","B","C","D","E","F"],key:[0,1,2,3],sol:"..."},
  {id:"gv-tl1",type:"tl",topic:"Xác suất",stem:"Tung hai đồng xu. Xác suất được hai mặt ngửa?",key:0.25,sol:"$\\frac14=0{,}25$."}
 ]};
-function drawBank(){
+function drawBank0(){
  $("sample").textContent=JSON.stringify(SAMPLE,null,1);
  $("impCard").hidden=$("sampleCard").hidden=!acc.admin;
  const Q=allQ();$("bankInfo").textContent=`Hiện có ${Q.length} câu: ${Object.entries(TYPES).map(([k,v])=>`${Q.filter(q=>q.type===k).length} câu ${v.toLowerCase()}`).join(", ")}. ${extra.questions.length} câu do thầy cô nhập. Câu hỏi mẫu do Claude biên soạn theo cấu trúc đề minh họa, thầy cô nên rà soát trước khi dùng cho học sinh.`;
@@ -1103,10 +1111,10 @@ const TX={
   t=t.replace(/[{}]/g,"").replace(/[ \t]+/g," ").replace(/\s*<br>\s*/g,"<br>");
   return t},
  num(s){s=String(s).replace(/\$/g,"").replace(/\{,\}/g,",").replace(/[{}\s]/g,"").replace(/−/g,"-").replace(/,/g,".");const v=parseFloat(s);return isFinite(v)?v:null},
- topicOf(txt,cands){const T=[["Mũ – Logarit",/log|lãi|\^\{?x|mũ/i],["Dãy số",/dãy số|cấp số|u_n|u_\{n/i],["Nguyên hàm – Tích phân",/\\int|nguyên hàm|tích phân|diện tích hình phẳng/i],["Tọa độ Oxyz",/Oxyz|mặt phẳng \(|mặt cầu|vectơ|\\vec/i],["Xác suất",/xác suất|biến cố|P\(/i],["Thống kê",/ghép nhóm|phương sai|độ lệch chuẩn|trung bình|tứ phân vị|mẫu số liệu/i],["Hình học không gian",/hình chóp|lăng trụ|khối|\\perp\s*\(|góc nhị diện|hình lập phương/i],["Hàm số – Đạo hàm",/đạo hàm|hàm số|cực trị|đồng biến|nghịch biến|tiệm cận|f'/i]];
+ topicOf(txt,cands){const T=[["Mũ – Logarit",/log|lãi|\^\{?x|mũ/i],["Dãy số",/dãy số|cấp số|u_n|u_\{n/i],["Nguyên hàm – Tích phân",/\\int|nguyên hàm|tích phân|diện tích hình phẳng/i],["Tọa độ Oxyz",/Oxyz|mặt phẳng \(|mặt cầu|vectơ|\\vec/i],["Xác suất",/xác suất|biến cố|P\(/i],["Thống kê",/ghép nhóm|phương sai|độ lệch chuẩn|trung bình|tứ phân vị|mẫu số liệu/i],["Hình học không gian",/hình chóp|lăng trụ|khối|\\perp\s*\(|góc nhị diện|hình lập phương/i],["Hàm số – Đạo hàm",/đạo hàm|hàm số|cực trị|đồng biến|nghịch biến|tiệm cận|f'/i],["Lượng giác",/lượng giác|\\sin|\\cos|\\tan|\\cot/i],["Vectơ",/vectơ|\\vec|\\overrightarrow/i]];
   let best=null,bs=0;T.forEach(([n,re])=>{if(cands&&!cands.includes(n))return;const k=(txt.match(new RegExp(re.source,"gi"))||[]).length;if(k>bs){bs=k;best=n}});
   return best||(cands&&cands[0])||"Hàm số – Đạo hàm"},
- topicNames(name){const M=[["Hàm số – Đạo hàm",/đạo hàm|hàm số/i],["Nguyên hàm – Tích phân",/nguyên hàm|tích phân/i],["Tọa độ Oxyz",/oxyz|tọa độ/i],["Xác suất",/xác suất/i],["Thống kê",/thống kê/i],["Hình học không gian",/không gian/i],["Dãy số",/dãy số|cấp số/i],["Mũ – Logarit",/logarit|mũ/i]];
+ topicNames(name){const M=[["Hàm số – Đạo hàm",/đạo hàm|hàm số/i],["Nguyên hàm – Tích phân",/nguyên hàm|tích phân/i],["Tọa độ Oxyz",/oxyz|tọa độ/i],["Xác suất",/xác suất/i],["Thống kê",/thống kê/i],["Hình học không gian",/không gian/i],["Dãy số",/dãy số|cấp số/i],["Mũ – Logarit",/logarit|mũ/i],["Lượng giác",/lượng giác/i],["Vectơ",/vectơ|vecto/i]];
   return M.filter(([,re])=>re.test(name)).map(([n])=>n)}
 };
 // Đọc đề
@@ -1276,11 +1284,11 @@ $("texSave").onclick=()=>{
  if(!texData||!acc.db||!acc.admin){m.classList.add("bad");m.textContent="Chỉ tài khoản Quản trị đã đăng nhập mới lưu được đề.";return}
  const id=slug($("texId").value);if(!id||!ID_OK.test(id)){m.classList.add("bad");m.textContent="Mã đề chưa hợp lệ.";return}
  if(!texData.ok.length){m.classList.add("bad");m.textContent="Không có câu hợp lệ để lưu.";return}
- const vip=$("texVip").checked,title=$("texTitle").value.trim()||id;
+ const dest=$("texDest").value,vip=dest!=="free",title=$("texTitle").value.trim()||id;
  const doc={title,tier:vip?"vip":"free",desc:$("texDesc").value.trim(),minutes:Math.max(5,Math.min(180,+$("texMin").value||90)),groups:texData.groups,
-  questions:texData.ok.map(q=>{const c=Object.assign({},q);delete c.n;return c}),at:Date.now()};
+  questions:texData.ok.map(q=>{const c=Object.assign({},q);delete c.n;return c}),at:Date.now()};if(dest==="kho"){doc.kho=true;doc.hidden=true}
  const kb=Math.round(new Blob([JSON.stringify(doc)]).size/1024);if(kb>950){m.classList.add("bad");m.textContent=`Đề quá lớn (${kb} KB, tối đa khoảng 950 KB) vì có nhiều ảnh. Thầy cô giảm kích thước hoặc số ảnh rồi thử lại.`;return}
- const run=async()=>{try{await acc.db.doc("vip/"+id).set(doc);m.classList.add("ok");m.textContent=`Đã lưu ${vip?"đề VIP":"đề thi mẫu"} "${title}" với ${doc.questions.length} câu. Đề đã hiện trong Thư viện đề.`}catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}};
+ const run=async()=>{try{await acc.db.doc("vip/"+id).set(doc);m.classList.add("ok");m.textContent=(dest==="kho"?`Đã đưa ${doc.questions.length} câu của "${title}" vào Ngân hàng câu hỏi (kho riêng). Học sinh không thấy đề này, câu hỏi được dùng cho thi thử trực tuyến.`:`Đã lưu ${vip?"đề VIP":"đề thi mẫu"} "${title}" với ${doc.questions.length} câu. Đề đã hiện trong Thư viện đề.`)}catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}};
  if(vipExams.some(v=>v.id===id))ask("Ghi đè đề cũ?",`Đã có đề mã "${id}". Lưu sẽ thay toàn bộ nội dung đề đó bằng đề trong file.`,"Ghi đè",run);else run();
 };
 /* ===== Sửa đề đã lưu ===== */
@@ -1394,35 +1402,47 @@ $("ctSave").addEventListener("click",async()=>{
 });
 /* ===== Thi thử trực tuyến ===== */
 const MOCK_KEY="thi-thu";
-function mockCfg(){const m=siteCfg.mock||{};const mx=Object.assign({},m.mx||{});
- if(!m.mx)BLUEPRINT.forEach(([t,n])=>mx[t+"|*"]=n);
- return {minutes:Math.max(5,Math.min(180,+m.minutes||90)),bank:m.bank!==false,exams:m.exams!==false,mx}}
-function mockPool(cfg){
- const qs=[],G={};
- if(cfg.bank)allQ().forEach(q=>{if(!validQ(q))qs.push(q)});
- if(cfg.exams)vipExams.forEach(v=>(Array.isArray(v.questions)?v.questions:[]).forEach(q=>{if(validQ(q))return;
-  const c=Object.assign({},q,{id:"vip:"+v.id+":"+q.id,_ext:1});if(q.group){c.group="vip:"+v.id+":"+q.group;if(v.groups&&v.groups[q.group]!=null)G[c.group]=v.groups[q.group]}qs.push(c)}));
- return {qs,G};
-}
+const MX01={"ds|Dãy số":1,"ds|Hàm số – Đạo hàm":2,"ds|Tọa độ Oxyz":2,"ds|Xác suất":2,"ds|Lượng giác":1,"ds|Hình học không gian":1,"tn|Nguyên hàm – Tích phân":3,"tn|Thống kê":3,"ghep|Hàm số – Đạo hàm":2,"ghep|Hình học không gian":1,"ghep|Tọa độ Oxyz":1,"ghep|Vectơ":1,"tl|Nguyên hàm – Tích phân":1,"tl|Mũ – Logarit":1,"tl|Hàm số – Đạo hàm":1,"tl|Xác suất":1,"tl|Tọa độ Oxyz":1};
+function mockCfg(){const m=siteCfg.mock||{};
+ return {minutes:Math.max(5,Math.min(180,+m.minutes||90)),bank:m.bank!==false,exams:m.exams!==false,mixQ:m.mixQ!==false,mixO:m.mixO!==false,mx:Object.assign({},m.mx||MX01)}}
+/* Ngân hàng chung: câu cài sẵn + câu thầy cô thêm + câu trong mọi đề đã đăng */
+function bankAll(o){
+ const items=[],G={};
+ if(o.bank!==false)allQ().forEach(q=>{if(!validQ(q))items.push({q,src:extra.questions.includes(q)?"Thầy cô thêm":"Câu cài sẵn (đề mẫu 01, luyện tập)",sk:extra.questions.includes(q)?"gv":"base"})});
+ if(o.exams!==false)vipExams.forEach(v=>{if(v.hidden&&!o.hiddenToo)return;
+  const src=(v.kho?"Kho riêng: ":isVip(v)?"Đề VIP: ":"Đề mẫu: ")+String(v.title||v.id);
+  (Array.isArray(v.questions)?v.questions:[]).forEach(q=>{if(validQ(q))return;
+   const c=Object.assign({},q,{id:"vip:"+v.id+":"+q.id,_ext:1});if(q.group){c.group="vip:"+v.id+":"+q.group;if(v.groups&&v.groups[q.group]!=null)G[c.group]=v.groups[q.group]}
+   items.push({q:c,src,sk:"lib:"+v.id})})});
+ return {items,G}}
+function mockPool(cfg){const b=bankAll({bank:cfg.bank,exams:cfg.exams,hiddenToo:true});return {qs:b.items.map(x=>x.q),G:b.G}}
 function mockUnits(qs,t){const units=[],seen={};
  qs.filter(q=>q.type===t).forEach(q=>{if(q.group){if(!seen[q.group]){seen[q.group]={topic:q.topic,ids:[]};units.push(seen[q.group])}seen[q.group].ids.push(q.id)}else units.push({topic:q.topic,ids:[q.id]})});
  return units}
 function mockPick(cfg,pool){
- const ids=[],short=[];
+ const ids=[],short=[],parts={};
  BLUEPRINT.forEach(([t])=>{
-  let units=shuffle(mockUnits(pool.qs,t));const take=(ok,n)=>{let got=[];units=units.filter(u=>{if(got.length<n&&ok(u)&&got.length+u.ids.length<=n){got=got.concat(u.ids);return false}return true});return got};
+  let units=shuffle(mockUnits(pool.qs,t));const got=[];
+  const take=(ok,n)=>{let c=0;units=units.filter(u=>{if(c<n&&ok(u)&&c+u.ids.length<=n){c+=u.ids.length;got.push(u.ids);return false}return true});return c};
   const cells=TOPICS.map(tp=>[tp,+cfg.mx[t+"|"+tp]||0]).filter(([,n])=>n>0);
-  let out=[];
-  cells.forEach(([tp,n])=>{const g=take(u=>u.topic===tp,n);out=out.concat(g);if(g.length<n)short.push(`${TYPES[t]} – ${tp}: thiếu ${n-g.length}`)});
-  const any=+cfg.mx[t+"|*"]||0,missing=cells.reduce((s,[,n])=>s+n,0)-out.length;
-  const g=take(()=>true,any+missing);out=out.concat(g);
-  if(g.length<any+missing)short.push(`${TYPES[t]}: thiếu ${any+missing-g.length} câu so với ma trận`);
-  ids.push(...out)});
- return {ids,short}}
+  let missing=0;
+  cells.forEach(([tp,n])=>{const c=take(u=>u.topic===tp,n);if(c<n){missing+=n-c;short.push(`${TYPES[t]} – ${tp}: thiếu ${n-c}`)}});
+  const need=(+cfg.mx[t+"|*"]||0)+missing,c=take(()=>true,need);
+  if(c<need)short.push(`${TYPES[t]}: thiếu ${need-c} câu so với ma trận`);
+  parts[t]=got;got.forEach(u=>ids.push(...u))});
+ return {ids,short,parts}}
+const MXL="ABCD";
+function mixTN(q){
+ const perm=shuffle([0,1,2,3]),c=Object.assign({},q);
+ c.options=perm.map(i=>q.options[i]);c.key=perm.indexOf(q.key);
+ if(typeof q.sol==="string")c.sol=q.sol.replace(/((?:[Cc]họn|[Đđ]áp án|[Pp]hương án)(?:\s*(?:đáp án|phương án|câu))?\s*:?\s*(?:<\/?b>|<\/?strong>|\*\*|\\textbf\{)?\s*)([A-D])(?![A-Za-zÀ-ỹ])/g,(m,a,l)=>a+MXL[perm.indexOf(MXL.indexOf(l))]);
+ return c}
 function buildMock(){
- const cfg=mockCfg(),pool=mockPool(cfg),{ids}=mockPick(cfg,pool),dur=cfg.minutes*60;
- const qs=pool.qs.filter(q=>q._ext&&ids.includes(q.id));
- return {ids,qs,groups:pool.G,mock:true,key:MOCK_KEY,ans:{},flags:{},i:0,start:Date.now(),dur,left:dur,done:false,title:"Thi thử trực tuyến"}}
+ const cfg=mockCfg(),pool=mockPool(cfg),p=mockPick(cfg,pool),dur=cfg.minutes*60;
+ const ids=[];BLUEPRINT.forEach(([t])=>{const u=cfg.mixQ?shuffle(p.parts[t]):p.parts[t];u.forEach(x=>ids.push(...x))});
+ const src=Object.fromEntries(pool.qs.map(q=>[q.id,q]));
+ const qs=ids.map(id=>{let q=Object.assign({},src[id],{id:"mx:"+id});if(cfg.mixO&&q.type==="tn")q=mixTN(q);return q});
+ return {ids:qs.map(q=>q.id),qs,groups:pool.G,mock:true,key:MOCK_KEY,ans:{},flags:{},i:0,start:Date.now(),dur,left:dur,done:false,title:"Thi thử trực tuyến"}}
 function startMock(){
  if(!acc.uid||!hasPro())return;
  const cfg=mockCfg(),p=mockPick(cfg,mockPool(cfg));
@@ -1435,7 +1455,7 @@ function drawMockPanel(L){
  const best=H.length?H.reduce((m,h)=>h.score>m.score?h:m,H[0]):null;
  let h=`<div class="vcard vip ${ok?"":"lock"}" style="grid-column:1/-1"><div class="meta"><span class="badge vip">★ VIP</span><span class="tag">${mockTotal(cfg.mx)} câu</span><span class="tag">${cfg.minutes} phút</span><span class="tag">Đề mới mỗi lần thi</span></div>
  <h3>Thi thử trực tuyến theo ma trận đề</h3>
- <p class="small">Mỗi lần thi, app rút câu hỏi từ ngân hàng đề theo đúng ma trận thầy cô đặt, nên không lần nào giống lần nào. Thi như thật: đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp; nộp xong mới xem được đáp án và lời giải.</p>
+ <p class="small">Mỗi lần thi, app rút câu hỏi từ ngân hàng đề theo đúng ma trận thầy cô đặt, nên không lần nào giống lần nào. Câu hỏi và phương án được trộn. Thi như thật: đồng hồ chạy liên tục kể cả khi em đóng trang, hết giờ bài tự nộp; nộp xong mới xem được đáp án và lời giải.</p>
  ${best?`<p class="res">Điểm cao nhất <b>${esc(best.score)}/${esc(best.max||150)}</b> · ${H.length} lần thi · lần gần nhất ${esc(H[H.length-1].date)}</p>`:""}
  <div><button class="btn ${ok?"acc":"alt"}" id="mockGo" ${ok?"":"disabled"}>${!ok?"Cần tài khoản VIP":st.s==="doing"?"Làm tiếp bài thi thử":"Tạo đề và bắt đầu thi"}</button></div></div>`;
  if(H.length)h+=`<div class="vcard" style="grid-column:1/-1"><h3>Lịch sử thi thử của em</h3><ul class="hist">${H.slice().reverse().slice(0,10).map(x=>`<li><span>${esc(x.date)} · ${esc(x.mins)} phút</span><b>${esc(x.score)}/${esc(x.max||150)}</b></li>`).join("")}</ul></div>`;
@@ -1451,17 +1471,19 @@ function drawMockAdmin(){
  $("mxTable").innerHTML=`<tr><td><b>Chủ đề</b></td>${BLUEPRINT.map(([t])=>`<td><b>${TYPES[t]}</b></td>`).join("")}</tr>`+
   rows.map(tp=>`<tr><td>${tp==="*"?"<i>Chủ đề bất kỳ</i>":esc(tp)}</td>${BLUEPRINT.map(([t])=>`<td><input type="number" min="0" max="30" data-mx="${t}|${esc(tp)}" value="${+cfg.mx[t+"|"+tp]||0}" style="width:56px"> <span class="small">(${cnt(t,tp)})</span></td>`).join("")}</tr>`).join("")+
   `<tr><td><b>Cộng</b></td>${BLUEPRINT.map(([t])=>`<td><b data-mxs="${t}"></b></td>`).join("")}</tr>`;
- $("mxMin").value=cfg.minutes;$("mxBank").checked=cfg.bank;$("mxExams").checked=cfg.exams;mxCheck();
+ $("mxMin").value=cfg.minutes;$("mxBank").checked=cfg.bank;$("mxExams").checked=cfg.exams;$("mxMixQ").checked=cfg.mixQ;$("mxMixO").checked=cfg.mixO;mxCheck();
 }
 function mxRead(){const mx={};document.querySelectorAll("[data-mx]").forEach(i=>{const n=Math.max(0,Math.min(30,parseInt(i.value)||0));mx[i.dataset.mx]=n});
- return {minutes:Math.max(5,Math.min(180,+$("mxMin").value||90)),bank:$("mxBank").checked,exams:$("mxExams").checked,mx}}
+ return {minutes:Math.max(5,Math.min(180,+$("mxMin").value||90)),bank:$("mxBank").checked,exams:$("mxExams").checked,mixQ:$("mxMixQ").checked,mixO:$("mxMixO").checked,mx}}
 function mxCheck(){const c=mxRead();
  BLUEPRINT.forEach(([t,n])=>{const s=Object.entries(c.mx).filter(([k])=>k.startsWith(t+"|")).reduce((a,[,v])=>a+v,0);const e=document.querySelector(`[data-mxs="${t}"]`);if(e)e.textContent=s});
  const p=mockPick(c,mockPool(c)),tot=mockTotal(c.mx);
  $("mxCheck").innerHTML=`Tổng <b>${tot}</b> câu = <b>${tot*PTS}</b> điểm. `+(p.short.length?`<span style="color:var(--bad)">Ngân hàng chưa đủ câu: ${p.short.map(esc).join("; ")}. Đề sẽ ít câu hơn ma trận.</span>`:`<span style="color:var(--ok)">Đủ câu hỏi để tạo đề.</span>`)}
-document.addEventListener("input",e=>{if(e.target.closest("#mxTable")||["mxMin","mxBank","mxExams"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
-document.addEventListener("change",e=>{if(["mxBank","mxExams"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
-$("mxReset").addEventListener("click",()=>{document.querySelectorAll("[data-mx]").forEach(i=>{const[t,tp]=i.dataset.mx.split("|");i.value=tp==="*"?BLUEPRINT.find(b=>b[0]===t)[1]:0});$("mxMin").value=90;mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()});
+document.addEventListener("input",e=>{if(e.target.closest("#mxTable")||["mxMin","mxBank","mxExams","mxMixQ","mxMixO"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
+document.addEventListener("change",e=>{if(["mxBank","mxExams","mxMixQ","mxMixO"].includes(e.target.id)){mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}});
+function mxSet(mx){document.querySelectorAll("[data-mx]").forEach(i=>{i.value=+mx[i.dataset.mx]||0});mxDirty=true;$("mxMsg").textContent="Chưa lưu";mxCheck()}
+$("mx01").addEventListener("click",()=>mxSet(MX01));
+$("mxReset").addEventListener("click",()=>{const m={};BLUEPRINT.forEach(([t,n])=>m[t+"|*"]=n);mxSet(m)});
 $("mxSave").addEventListener("click",async()=>{const c=mxRead();$("mxSave").disabled=true;$("mxMsg").textContent="Đang lưu…";
  try{await acc.db.doc("meta/settings").set({mock:c},{mergeFields:["mock"]});mxDirty=false;$("mxMsg").textContent="Đã lưu ma trận."}catch(e){$("mxMsg").textContent="Lưu không được: "+(e.message||e)}
  $("mxSave").disabled=false});
@@ -1469,6 +1491,31 @@ function drawVip(){drawVip0();const m=libCat==="mock",H=status(MOCK_KEY).H;
  $("cats").insertAdjacentHTML("beforeend",`<button class="cat vipc" data-cat="mock" aria-pressed="${m}"><b>★ Thi thử trực tuyến</b><small>${hasPro()?(H.length?`Đề mới theo ma trận · em đã thi ${H.length} lần`:"Đề mới theo ma trận mỗi lần thi"):"dành cho tài khoản VIP"}</small></button>`);
  $("libFilter").style.display=m?"none":"";document.querySelector(".legend2").style.display=m?"none":"";
  if(m){$("libTitle").textContent="Thi thử trực tuyến";drawMockPanel($("libList"))}}
+/* ===== Ngân hàng câu hỏi chung ===== */
+let bSrc="all",bTopic="all",bQ="",bShow=40;
+function drawBank(){
+ drawBank0();
+ const B=bankAll({hiddenToo:acc.admin}),A=B.items;
+ const srcs=[["all","Tất cả nguồn"]];A.forEach(x=>{if(!srcs.some(s=>s[0]===x.sk))srcs.push([x.sk,x.src])});
+ if(!srcs.some(s=>s[0]===bSrc))bSrc="all";
+ $("bSrc").innerHTML=srcs.map(([k,l])=>`<option value="${esc(k)}" ${k===bSrc?"selected":""}>${esc(l)}</option>`).join("");
+ $("bTopic").innerHTML=[["all","Tất cả chủ đề"]].concat(TOPICS.map(t=>[t,t])).map(([k,l])=>`<option value="${esc(k)}" ${k===bTopic?"selected":""}>${esc(l)}</option>`).join("");
+ const S=A.filter(x=>bSrc==="all"||x.sk===bSrc);
+ $("bMatrix").innerHTML=`<tr><td><b>Chủ đề</b></td>${BLUEPRINT.map(([t])=>`<td><b>${TYPES[t]}</b></td>`).join("")}<td><b>Cộng</b></td></tr>`+
+  TOPICS.map(tp=>{const r=BLUEPRINT.map(([t])=>S.filter(x=>x.q.type===t&&x.q.topic===tp).length);return `<tr><td>${esc(tp)}</td>${r.map(n=>`<td>${n}</td>`).join("")}<td><b>${r.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join("")+
+  `<tr><td><b>Cộng</b></td>${BLUEPRINT.map(([t])=>`<td><b>${S.filter(x=>x.q.type===t).length}</b></td>`).join("")}<td><b>${S.length}</b></td></tr>`;
+ $("bMxNote").textContent=`Ngân hàng tập hợp ${A.length} câu từ câu cài sẵn, câu thầy cô thêm và câu trong các đề đã đăng`+(acc.admin?" (kể cả đề ẩn và kho riêng, chỉ Quản trị thấy).":".")+" Thi thử trực tuyến rút câu từ đây.";
+ const strip=h=>String(h).replace(/<[^>]*>/g," ").toLowerCase();
+ const L=S.filter(x=>(bf==="all"||x.q.type===bf)&&(bTopic==="all"||x.q.topic===bTopic)&&(!bQ||strip(x.q.stem).includes(bQ)));
+ $("bankInfo").textContent=`Đang xem ${L.length} câu.`+(acc.admin?" Câu hỏi mẫu cài sẵn do Claude biên soạn, thầy cô nên rà soát trước khi dùng cho học sinh.":"");
+ $("blist").innerHTML=L.slice(0,bShow).map(x=>`<div class="bitem"><span class="k">${TYPES[x.q.type]}</span><div><div class="small">${esc(x.q.topic)} · ${esc(x.src)}</div><div>${x.q.stem}</div></div></div>`).join("")+
+  (L.length>bShow?`<p style="margin-top:12px"><button class="btn alt" id="bMore">Xem thêm (còn ${L.length-bShow} câu)</button></p>`:"");
+ const m=$("bMore");if(m)m.onclick=()=>{bShow+=40;drawBank()};
+ math($("blist"));
+}
+$("bSrc").addEventListener("change",e=>{bSrc=e.target.value;bShow=40;drawBank()});
+$("bTopic").addEventListener("change",e=>{bTopic=e.target.value;bShow=40;drawBank()});
+$("bSearch").addEventListener("input",e=>{bQ=e.target.value.trim().toLowerCase();bShow=40;drawBank()});
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
 let libCat="mau",libF="all";
@@ -1552,7 +1599,7 @@ async function drawAdmin(){
  const lm=$("bMigrate");lm.hidden=!localExtra.questions.length;lm.textContent=`Chuyển ${localExtra.questions.length} câu đang lưu trên trình duyệt này lên app`;
  const va=$("vipAdminList");va.innerHTML=vipExams.length?"":`<p class="small" style="margin-top:8px">Chưa có đề VIP.</p>`;
  vipExams.forEach(v=>{const d=document.createElement("div");d.className="urow";const s=document.createElement("span");s.innerHTML=(isVip(v)?`<span class="badge vip">★ VIP</span> `:`<span class="badge free">ĐỀ MẪU</span> `)+esc(`${v.title||v.id} · ${(v.questions||[]).length} câu`);d.appendChild(s);
-  const g=document.createElement("span");g.style.cssText="display:flex;gap:8px;flex-wrap:wrap";if(v.hidden)s.innerHTML+=` <span class="small">· đang ẩn</span>`;g.innerHTML=`<button class="btn" data-vedit="${esc(v.id)}">Sửa</button><button class="btn alt" data-vtier="${esc(v.id)}">${isVip(v)?"Chuyển sang Đề mẫu":"Chuyển sang ★ VIP"}</button><button class="btn alt" data-vhide="${esc(v.id)}">${v.hidden?"Hiện lại":"Ẩn đề"}</button><button class="btn alt" data-vdel="${esc(v.id)}">Xóa đề</button>`;d.appendChild(g);va.appendChild(d)});
+  const g=document.createElement("span");g.style.cssText="display:flex;gap:8px;flex-wrap:wrap";if(v.kho)s.innerHTML+=` <span class="small">· kho riêng của ngân hàng${v.hidden?"":" (đang hiện trong thư viện)"}</span>`;else if(v.hidden)s.innerHTML+=` <span class="small">· đang ẩn</span>`;g.innerHTML=`<button class="btn" data-vedit="${esc(v.id)}">Sửa</button><button class="btn alt" data-vtier="${esc(v.id)}">${isVip(v)?"Chuyển sang Đề mẫu":"Chuyển sang ★ VIP"}</button><button class="btn alt" data-vhide="${esc(v.id)}">${v.hidden?"Hiện lại":"Ẩn đề"}</button><button class="btn alt" data-vdel="${esc(v.id)}">Xóa đề</button>`;d.appendChild(g);va.appendChild(d)});
  drawBuiltin();drawMockAdmin();
  if(!$("vipImp").value)$("vipImp").placeholder=JSON.stringify({id:"de-vip-02",title:"Đề VIP 02",desc:"Mô tả ngắn",minutes:45,groups:{},questions:SAMPLE.questions.slice(0,2)},null,1);
 }
