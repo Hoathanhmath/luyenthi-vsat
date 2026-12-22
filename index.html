@@ -235,7 +235,8 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
  <button data-go="home" aria-current="true">Trang chủ</button>
  <button data-go="practice">Luyện tập</button>
  <button data-go="vip">Thư viện đề</button>
- <button data-go="bank">Ngân hàng câu hỏi</button>
+ <button data-go="matrix">Ma trận đề</button>
+ <button data-go="bank" id="navBank" hidden>Ngân hàng câu hỏi</button>
  <button data-go="admin" id="navAdmin" hidden>Quản trị</button>
  <span class="acct" id="acct">Đang kiểm tra tài khoản…</span>
 </div></nav>
@@ -332,12 +333,34 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
 </main>
 
 <!-- BANK -->
-<main id="v-bank" class="view">
+<main id="v-matrix" class="view">
  <section class="band"><div class="wrap">
-  <h2>Ngân hàng câu hỏi và ma trận đề</h2>
+  <h2>Ma trận đề và số lượng câu hỏi</h2>
   <p class="small" style="margin-top:6px" id="bankInfo"></p>
   <div class="card" style="margin-top:20px"><h3>Ma trận đề thi thử V-SAT Toán</h3><p class="small" id="bMtNote" style="margin-top:4px"></p><div id="bMt"></div></div>
-  <div class="card" style="margin:24px 0"><h3>Số câu trong ngân hàng</h3><p class="small" id="bMxNote" style="margin-top:4px"></p><div style="overflow-x:auto;margin-top:8px"><table class="ltx num" id="bMatrix"></table></div><details id="bDup" class="small" style="margin-top:12px" hidden></details></div>
+  <div class="card" style="margin-top:24px"><h3>Số câu trong ngân hàng</h3><p class="small" id="bMxNote" style="margin-top:4px"></p><div style="overflow-x:auto;margin-top:8px"><table class="ltx num" id="bMatrix"></table></div></div>
+ </div></section>
+</main>
+
+<!-- BANK: chỉ Quản trị -->
+<main id="v-bank" class="view">
+ <section class="band"><div class="wrap">
+  <h2>Ngân hàng câu hỏi</h2>
+  <p class="small" style="margin-top:6px">Chỉ tài khoản Quản trị thấy trang này. <span id="bTot"></span></p>
+  <div class="card" style="margin-top:20px">
+   <h3>Tìm câu hỏi</h3>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:end">
+    <label class="small" style="flex:1;min-width:220px">Mã số hoặc nội dung<br><input id="bSearch" type="search" style="min-height:44px;width:100%" placeholder="Ví dụ: 0012 hoặc tích phân"></label>
+    <label class="small">Nguồn câu hỏi<br><select id="bSrc" style="min-height:44px;max-width:320px"></select></label>
+    <label class="small">Chủ đề<br><select id="bTopic" style="min-height:44px"></select></label>
+   </div>
+   <div class="filters" id="bFilter" style="margin-top:14px"></div>
+  </div>
+  <details id="bDup" class="small" style="margin-top:16px" hidden></details>
+  <div id="edSlot"></div>
+  <p class="small" id="bInfo" role="status" style="margin-top:20px"></p>
+  <div class="blist" id="blist"></div>
+  <h3 style="margin:36px 0 12px">Nhập thêm câu hỏi</h3>
   <div class="two">
    <div class="card" id="impCard">
     <h3>Thầy cô nhập thêm câu hỏi</h3>
@@ -354,16 +377,6 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
     <div style="display:flex;gap:10px;margin:10px 0"><button class="btn alt" id="bCopy">Sao chép mẫu</button></div>
     <pre id="sample" style="font-size:13px;background:var(--bg);border-radius:12px;padding:12px;max-height:340px;overflow:auto"></pre>
    </div>
-  </div>
-  <p id="bDetBar" style="margin-top:24px" hidden><button class="btn alt" id="bDetBtn" aria-expanded="false"></button> <span class="small">Chỉ Quản trị thấy nút này, học sinh chỉ thấy số lượng.</span></p>
-  <div id="bDetail" hidden>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;align-items:end">
-   <label class="small">Nguồn câu hỏi<br><select id="bSrc" style="min-height:40px;max-width:360px"></select></label>
-   <label class="small">Chủ đề<br><select id="bTopic" style="min-height:40px"></select></label>
-   <label class="small">Tìm theo nội dung<br><input id="bSearch" style="min-height:40px" placeholder="Ví dụ: tích phân"></label>
-  </div>
-  <div class="filters" id="bFilter" style="margin-top:16px"></div>
-  <div class="blist" id="blist"></div>
   </div>
  </div></section>
 </main>
@@ -414,13 +427,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
     <div id="vipAdminList"></div>
    </div>
   </div>
- <div class="card" style="margin-top:24px">
-  <h3>Tìm và sửa câu hỏi theo mã số</h3>
-  <p class="small">Mỗi câu có một mã số cố định, hiện ở đầu câu khi học sinh làm bài và xem lời giải. Khi có phản hồi, thầy cô nhập mã (ví dụ 0012 hoặc 12) hoặc vài chữ trong đề bài.</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><input id="qcIn" aria-label="Mã số hoặc nội dung câu hỏi" placeholder="Mã số hoặc nội dung" style="min-height:44px;min-width:220px;flex:1;max-width:420px"><button class="btn" id="qcGo">Tìm câu</button></div>
-  <p class="small" id="qcInfo" style="margin-top:8px"></p>
-  <div id="qcOut"></div>
- </div>
+ <div id="edHome">
  <div class="card" id="edCard" style="margin-top:24px" hidden>
   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3>Đang sửa: <span id="edName"></span></h3><button class="btn alt" id="edClose">Đóng</button></div>
   <div class="two" id="edMeta" style="margin-top:10px">
@@ -442,6 +449,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-
    <button class="btn" id="edSave">Lưu thay đổi</button><span class="small" id="edDirty"></span>
   </div>
   <p class="msg" id="edMsg"></p>
+ </div>
  </div>
  <div class="card" style="margin-top:24px">
   <h3>Thi thử trực tuyến (★ VIP): ma trận đề</h3>
@@ -651,9 +659,9 @@ function drawAcct(){
  else{const n=document.createElement("span");n.textContent=acc.name||"Học sinh";a.appendChild(n);
   const r=role(),t=document.createElement("span");t.className="role "+r;t.textContent=ROLE[r];a.appendChild(t);
   const o=document.createElement("button");o.className="out";o.textContent="Đăng xuất";o.onclick=()=>acc.auth.signOut();a.appendChild(o)}
- $("navAdmin").hidden=!acc.admin;
+ $("navAdmin").hidden=$("navBank").hidden=!acc.admin;
 }
-function refresh(){drawAcct();if(cur==="bank")drawBank();if(cur==="home")drawHome();if(cur==="vip")drawVip();if(cur==="admin")drawAdmin();if(cur==="practice")drawPractice()}
+function refresh(){drawAcct();if(cur==="bank")drawBank();if(cur==="matrix")drawMatrix();if(cur==="home")drawHome();if(cur==="vip")drawVip();if(cur==="admin")drawAdmin();if(cur==="practice")drawPractice()}
 async function signIn(){
  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
  try{await acc.auth.signInWithPopup(p)}
@@ -664,15 +672,15 @@ async function signIn(){
 function subscribeVip(){
  if(vipUnsub){vipUnsub();vipUnsub=null}
  const q=hasPro()?acc.db.collection("vip"):acc.db.collection("vip").where("tier","==","free");
- const full=hasPro();vipUnsub=q.onSnapshot(s=>{vipErr="";vipFull=full&&!s.metadata.fromCache;vipExams=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(cur==="vip")drawVip();if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},e=>{vipErr="Không tải được danh sách đề lúc này.";if(cur==="vip")drawVip()});
+ const full=hasPro();vipUnsub=q.onSnapshot(s=>{vipErr="";vipFull=full&&!s.metadata.fromCache;vipExams=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(cur==="vip")drawVip();if(cur==="bank")drawBank();if(cur==="matrix")drawMatrix();if(cur==="admin")drawAdmin()},e=>{vipErr="Không tải được danh sách đề lúc này.";if(cur==="vip")drawVip()});
 }
 function initAccount(){
  const C=window.FIREBASE_CONFIG;
  if(!window.firebase||!C||!C.apiKey||/DAN_/.test(C.apiKey)){acc.ready=true;refresh();return}
  try{firebase.initializeApp(C);acc.auth=firebase.auth();acc.db=firebase.firestore()}catch(e){acc.auth=null;acc.db=null;acc.ready=true;refresh();return}
  const ADM=(window.ADMIN_EMAILS||[]).map(x=>String(x).trim().toLowerCase());
- acc.db.collection("bank").onSnapshot(s=>{bankLive=true;extra={groups:extra.groups||{},questions:s.docs.map(d=>Object.assign({},d.data(),{id:d.id}))};if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},()=>{});
- acc.db.doc("meta/settings").onSnapshot(s=>{siteCfg=Object.assign({hideFixed:false,hideRandom:false},s.exists?s.data():{});applyCfg();if(cur==="vip")drawVip();if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},()=>{});
+ acc.db.collection("bank").onSnapshot(s=>{bankLive=true;extra={groups:extra.groups||{},questions:s.docs.map(d=>Object.assign({},d.data(),{id:d.id}))};if(cur==="bank")drawBank();if(cur==="matrix")drawMatrix();if(cur==="admin")drawAdmin()},()=>{});
+ acc.db.doc("meta/settings").onSnapshot(s=>{siteCfg=Object.assign({hideFixed:false,hideRandom:false},s.exists?s.data():{});applyCfg();if(cur==="vip")drawVip();if(cur==="bank")drawBank();if(cur==="matrix")drawMatrix();if(cur==="admin")drawAdmin()},()=>{});
  acc.db.doc("meta/contact").onSnapshot(s=>{siteContact=s.exists?s.data():{};drawFoot();fillContact()},()=>{});
  watchCodes();
  acc.db.doc("meta/groups").onSnapshot(s=>{extra=Object.assign({},extra,{groups:s.exists?(s.data().groups||{}):{}})},()=>{});
@@ -766,14 +774,14 @@ function bindQ(box,q,get,set,locked){
 }
 
 /* ===== Điều hướng ===== */
-const views=["home","exam","result","practice","bank","vip","admin"];
+const views=["home","exam","result","practice","matrix","bank","vip","admin"];
 function go(v){
- if(v==="admin"&&!acc.admin)v="home";
+ if(v==="admin"&&!acc.admin)v="home";if(v==="bank"&&!acc.admin)v="matrix";
  views.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
  document.querySelectorAll("nav.top button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===v));
  document.querySelector("nav.top").hidden=v==="exam";$("siteFoot").classList.toggle("off",v==="exam");
  cur=v;scrollTo(0,0);
- if(v==="home")drawHome();if(v==="practice")drawPractice();if(v==="bank")drawBank();if(v==="vip")drawVip();if(v==="admin")drawAdmin();
+ if(v==="home")drawHome();if(v==="practice")drawPractice();if(v==="bank")drawBank();if(v==="matrix")drawMatrix();if(v==="vip")drawVip();if(v==="admin")drawAdmin();
 }
 let cur="home";
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
@@ -1306,6 +1314,7 @@ const edFigRe=/<span class="fig">[\s\S]*?<\/svg><\/span>|<img class="fig"[^>]*>/
 const edMath=(s,f)=>s.replace(/\$\$[\s\S]+?\$\$|\$[^$]+\$/g,f);
 function edShow(s){s=String(s==null?"":s);return edMath(s.replace(edFigRe,m=>{ed.figs.push(m);return `[[HÌNH ${ed.figs.length}]]`}).replace(/<br\s*\/?>/g,"\n"),m=>m.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"))}
 function edBack(t){return edMath(String(t),m=>m.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")).replace(/\n/g,"<br>").replace(/\[\[HÌNH (\d+)\]\]/g,(m,k)=>ed.figs[+k-1]||"")}
+const edPlace=id=>{const s=$(id),c=$("edCard");if(c.parentNode!==s)s.appendChild(c)};
 function edOpen(id){
  const v=vipExams.find(x=>x.id===id);if(!v)return;
  ed={id,doc:JSON.parse(JSON.stringify(v)),figs:[],i:0,dirty:false};delete ed.doc.id;
@@ -1364,7 +1373,7 @@ $("edTier").addEventListener("change",()=>ed&&edMark());
 $("edSel").onchange=()=>{ed.i=+$("edSel").value;edDraw()};
 $("edPrev").onclick=()=>{if(ed&&ed.i>0){ed.i--;edDraw()}};
 $("edNext").onclick=()=>{if(ed&&ed.i<ed.doc.questions.length-1){ed.i++;edDraw()}};
-$("edClose").onclick=()=>{const close=()=>{ed=null;$("edCard").hidden=true};if(ed&&ed.dirty)ask("Đóng mà không lưu?","Các thay đổi chưa lưu sẽ mất.","Đóng",close);else close()};
+$("edClose").onclick=()=>{const close=()=>{const id=ed?(ed.bank?ed.id:"vip:"+ed.id+":"+(ed.doc.questions[ed.i]||{}).id):"";ed=null;$("edCard").hidden=true;if(cur==="bank"){const r=[...document.querySelectorAll("#blist [data-qid]")].find(e=>e.dataset.qid===id);if(r)r.scrollIntoView({block:"center"})}};if(ed&&ed.dirty)ask("Đóng mà không lưu?","Các thay đổi chưa lưu sẽ mất.","Đóng",close);else close()};
 $("edSave").onclick=async()=>{
  const m=$("edMsg");m.className="msg";if(!ed||!acc.db||!acc.admin){m.classList.add("bad");m.textContent="Chỉ tài khoản Quản trị mới lưu được.";return}
  if(ed.bank)return edSaveBank(m);
@@ -1376,7 +1385,7 @@ $("edSave").onclick=async()=>{
  catch(e){m.classList.add("bad");m.textContent="Chưa lưu được: "+((e&&e.message)||"lỗi không rõ")}
 };
 $("vipAdminList").addEventListener("click",async e=>{
- const b=e.target.closest("[data-vedit]");if(b){const go2=()=>edOpen(b.dataset.vedit);if(ed&&ed.dirty)ask("Mở đề khác?","Các thay đổi chưa lưu của đề đang sửa sẽ mất.","Mở",go2);else go2();return}
+ const b=e.target.closest("[data-vedit]");if(b){const go2=()=>{edPlace("edHome");edOpen(b.dataset.vedit)};if(ed&&ed.dirty)ask("Mở đề khác?","Các thay đổi chưa lưu của đề đang sửa sẽ mất.","Mở",go2);else go2();return}
  const t=e.target.closest("[data-vtier]");if(t&&acc.db&&acc.admin){const v=vipExams.find(x=>x.id===t.dataset.vtier);if(!v)return;const to=isVip(v)?"free":"vip";
   t.disabled=true;try{await acc.db.doc("vip/"+v.id).set({tier:to,at:Date.now()},{merge:true})}catch(err){t.textContent="Lỗi, thử lại"}t.disabled=false}
 });
@@ -1563,8 +1572,8 @@ function drawVip(){drawVip0();const m=libCat==="mock",H=status(MOCK_KEY).H;
  $("cats").insertAdjacentHTML("beforeend",`<button class="cat vipc" data-cat="mock" aria-pressed="${m}"><b>★ Thi thử trực tuyến</b><small>${hasPro()?(H.length?`Đề mới theo ma trận · em đã thi ${H.length} lần`:"Đề mới theo ma trận mỗi lần thi"):"dành cho tài khoản VIP"}</small></button>`);
  $("libFilter").style.display=m?"none":"";document.querySelector(".legend2").style.display=m?"none":"";
  if(m){$("libTitle").textContent="Thi thử trực tuyến";drawMockPanel($("libList"))}}
-/* ===== Ngân hàng câu hỏi chung: học sinh chỉ thấy số lượng và ma trận đề ===== */
-let bSrc="all",bTopic="all",bQ="",bShow=40,bOpen=false,vipFull=false;
+/* ===== Ngân hàng câu hỏi chung: trang Ma trận đề cho mọi người, trang Ngân hàng chỉ cho Quản trị ===== */
+let bSrc="all",bTopic="all",bQ="",bShow=40,bOpenQ=new Set(),vipFull=false;
 function bankCount(items){const n={};items.forEach(x=>{if(x.dup)return;const k=x.q.type+"|"+x.q.topic;n[k]=(n[k]||0)+1});return n}
 const statKey=n=>JSON.stringify(Object.keys(n||{}).sort().map(k=>[k,n[k]]));
 /* Tài khoản thường không đọc được đề VIP nên không tự đếm đủ: Quản trị ghi sẵn tổng số câu vào meta/settings */
@@ -1584,11 +1593,9 @@ function matrixHTML(){
   `<div style="overflow-x:auto"><table class="ltx num">${tr(["Dạng câu","Số câu","Điểm","Cách chấm"],1)}${BLUEPRINT.filter(([t])=>+c.ty[t]>0).map(([t])=>tr([TYPES[t],+c.ty[t],c.ty[t]*PTS,`<span class="small">${how[t]}</span>`])).join("")}${tr(["Cộng",tot,tot*PTS,c.minutes+" phút"],1)}</table></div></div>`;
 }
 const mtNote=()=>"Mỗi đề thi thử trực tuyến được tạo theo đúng số câu dưới đây."+(statKey(Object.fromEntries(Object.entries(mockCfg().tp).filter(([,n])=>+n>0)))===statKey(MXT)?" Số câu mỗi chủ đề dựa theo đề thi minh họa của Đại học Cần Thơ; đề thi thật có thể thay đổi.":"");
-function drawBank(){
- $("sample").textContent=JSON.stringify(SAMPLE,null,1);
- $("impCard").hidden=$("sampleCard").hidden=!acc.admin;
+function drawMatrix(){
  $("bMtNote").textContent=mtNote();$("bMt").innerHTML=matrixHTML();
- const own=bankAll({hiddenToo:acc.admin}).items,n=!acc.admin&&siteCfg.stat?siteCfg.stat:bankCount(own);
+ const n=!acc.admin&&siteCfg.stat?siteCfg.stat:bankCount(bankAll({hiddenToo:acc.admin}).items);
  const at=(t,tp)=>+n[t+"|"+tp]||0,sum=a=>a.reduce((x,y)=>x+y,0),T=BLUEPRINT.map(([t])=>t);
  const all=sum(Object.values(n).map(Number)),TP=TOPICS.concat([...new Set(Object.keys(n).map(k=>k.slice(k.indexOf("|")+1)))].filter(t=>!TOPICS.includes(t))),shown=TP.filter(tp=>acc.admin||T.some(t=>at(t,tp)));
  $("bMatrix").innerHTML=`<tr><th>Chủ đề</th>${T.map(t=>`<th>${TYPES[t]}</th>`).join("")}<th>Cộng</th></tr>`+
@@ -1596,39 +1603,51 @@ function drawBank(){
   `<tr><th>Cộng</th>${T.map(t=>`<th>${sum(TP.map(tp=>at(t,tp)))}</th>`).join("")}<th>${sum(T.map(t=>sum(TP.map(tp=>at(t,tp)))))}</th></tr>`;
  $("bankInfo").textContent=`Ngân hàng hiện có ${all} câu hỏi. Đề thi thử trực tuyến được rút từ đây.`;
  $("bMxNote").textContent="Thống kê theo chủ đề và dạng câu"+(acc.admin?", gồm cả đề ẩn và kho riêng.":".");
- const D=acc.admin?own.filter(x=>x.dup):[];$("bDup").hidden=!D.length;
- if(D.length){const df=D.filter(x=>x.diff).length;$("bDup").innerHTML=`<summary>Đã tự loại ${D.length} câu trùng, mỗi câu chỉ tính một lần${df?`. <b class="badt">${df} câu có đáp án khác nhau giữa hai bản, thầy cô nên xem lại</b>`:""}</summary><div style="overflow-x:auto"><table class="ltx"><tr><th>Câu</th><th>Bản đang dùng</th><th>Bản trùng</th><th>Đáp án</th></tr>${D.map(x=>`<tr><td>${cut(x.q.stem)}</td><td>Mã ${codeOf(x.dup.q.id)} · ${esc(x.dup.src)}</td><td>Mã ${codeOf(x.q.id)} · ${esc(x.src)}</td><td>${x.diff?`<b class="badt">Khác nhau</b>`:"Giống nhau"}</td></tr>`).join("")}</table></div>`;math($("bDup"))}
- const open=acc.admin&&bOpen;
- $("bDetBar").hidden=!acc.admin;$("bDetail").hidden=!open;
- $("bDetBtn").textContent=open?"Ẩn chi tiết câu hỏi":"Xem chi tiết câu hỏi";$("bDetBtn").setAttribute("aria-expanded",open);
- if(open)drawBankDetail(own);else $("blist").innerHTML="";
  syncStat();
 }
 const cut=h=>{const t=String(h).replace(/<svg[\s\S]*?<\/svg>|<img[^>]*>/g," [hình] ").replace(/<[^>]*>/g," ").trim(),p=t.split(/(\$[^$]*\$)/);let o="";for(const x of p){if(o.length>110){o+="…";break}o+=x[0]==="$"?x:x.length>140?x.slice(0,120)+"…":x}return o};
-function drawBankDetail(A){
- A=A.filter(x=>!x.dup);
- const srcs=[["all","Tất cả nguồn"]];A.forEach(x=>{if(!srcs.some(s=>s[0]===x.sk))srcs.push([x.sk,x.src])});
+const stemText=h=>String(h).replace(/<svg[\s\S]*?<\/svg>|<[^>]*>/g," ").replace(/\s+/g," ").toLowerCase();
+const codeQuery=t=>{const m=t.match(/^(?:mã\s*(?:số)?\s*|#)?(\d{1,6})$/i);return m?+m[1]:0};
+function drawBank(){
+ if(!acc.admin){go("matrix");return}
+ $("sample").textContent=JSON.stringify(SAMPLE,null,1);
+ const A=bankAll({hiddenToo:true}).items,D=A.filter(x=>x.dup),no=x=>codes.map[x.q.id]||1e9;
+ $("bTot").textContent=`Có ${A.length-D.length} câu khác nhau${D.length?` và ${D.length} bản trùng`:""}.`+(codeErr?" "+codeErr:"");
+ $("bDup").hidden=!D.length;
+ if(D.length){const df=D.filter(x=>x.diff).length;$("bDup").innerHTML=`<summary>Có ${D.length} câu trùng, mỗi câu chỉ tính một lần khi tạo đề${df?`. <b class="badt">${df} câu có đáp án khác nhau giữa hai bản, thầy cô nên xem lại</b>`:""}</summary><div style="overflow-x:auto"><table class="ltx"><tr><th>Câu</th><th>Bản đang dùng</th><th>Bản trùng</th><th>Đáp án</th></tr>${D.map(x=>`<tr><td>${cut(x.q.stem)}</td><td>Mã ${codeOf(x.dup.q.id)} · ${esc(x.dup.src)}</td><td>Mã ${codeOf(x.q.id)} · ${esc(x.src)}</td><td>${x.diff?`<b class="badt">Khác nhau</b>`:"Giống nhau"}</td></tr>`).join("")}</table></div>`;math($("bDup"))}
+ const srcs=[["all","Tất cả nguồn"]];A.forEach(x=>{if(!srcs.some(s=>s[0]===x.sk))srcs.push([x.sk,x.sk==="base"?"Câu cài sẵn":x.src])});
  if(!srcs.some(s=>s[0]===bSrc))bSrc="all";
  const opts=(L,v)=>L.map(([k,l])=>`<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("");
  $("bSrc").innerHTML=opts(srcs,bSrc);$("bTopic").innerHTML=opts([["all","Tất cả chủ đề"]].concat(TOPICS.map(t=>[t,t])),bTopic);
  $("bFilter").innerHTML=[["all","Tất cả"],...Object.entries(TYPES)].map(([k,v])=>`<button class="chip" data-b="${k}" aria-pressed="${bf===k}">${v}</button>`).join("");
- const strip=h=>String(h).replace(/<[^>]*>/g," ").toLowerCase();
- const L=A.filter(x=>(bSrc==="all"||x.sk===bSrc)&&(bf==="all"||x.q.type===bf)&&(bTopic==="all"||x.q.topic===bTopic)&&(!bQ||strip(x.q.stem).includes(bQ)));
- $("blist").innerHTML=`<p class="small">Đang xem ${L.length} câu.</p>`+L.slice(0,bShow).map(x=>`<div class="bitem"><span class="k">${TYPES[x.q.type]}</span><div><div class="small"><b>Mã ${codeOf(x.q.id)||"(đang cấp)"}</b> · ${esc(x.q.topic)} · ${esc(x.src)} <button class="chip" data-cfix="${esc(x.q.id)}">Sửa</button></div><div>${x.q.stem}</div></div></div>`).join("")+
-  (L.length>bShow?`<p style="margin-top:12px"><button class="btn alt" id="bMore">Xem thêm (còn ${L.length-bShow} câu)</button></p>`:"");
- const m=$("bMore");if(m)m.onclick=()=>{bShow+=40;drawBank()};
- math($("blist"));
+ /* Gõ mã số thì tìm trong toàn bộ ngân hàng, bỏ qua các bộ lọc */
+ const c=codeQuery(bQ),L=(c?A.filter(x=>no(x)===c):A.filter(x=>(bSrc==="all"||x.sk===bSrc)&&(bf==="all"||x.q.type===bf)&&(bTopic==="all"||x.q.topic===bTopic)&&(!bQ||stemText(x.q.stem).includes(bQ)))).sort((a,b)=>no(a)-no(b));
+ $("bInfo").textContent=L.length?(c?"":`Đang xem ${L.length} câu.`):c?(c<=codes.n?`Mã ${codeFmt(c)} thuộc về một câu đã bị xóa.`:`Không có câu mang mã ${codeFmt(c)}.`):"Không tìm thấy câu nào phù hợp.";
+ const box=$("blist");box.innerHTML="";
+ L.slice(0,bShow).forEach(x=>box.appendChild(bankRow(x,A,!!c)));
+ if(L.length>bShow){const p=document.createElement("p");p.style.marginTop="12px";p.innerHTML=`<button class="btn alt">Xem thêm (còn ${L.length-bShow} câu)</button>`;p.firstChild.onclick=()=>{bShow+=40;drawBank()};box.appendChild(p)}
+ math(box);syncStat();
 }
-$("bDetBtn").addEventListener("click",()=>{bOpen=!bOpen;drawBank()});
+function bankRow(x,A,open){
+ const d=document.createElement("div"),id=x.q.id,tw=A.filter(y=>y!==x&&y.k===x.k),show=open||bOpenQ.has(id);d.className="bitem";d.dataset.qid=id;
+ let h=`<span class="k">${TYPES[x.q.type]}</span><div style="min-width:0"><div class="small"><b>Mã ${codeOf(id)||"(đang cấp)"}</b> · ${esc(x.q.topic)} · ${esc(codeWhere(x))}</div>`;
+ if(tw.length)h+=`<p class="small"><b>Trùng với</b> ${tw.map(y=>`mã ${codeOf(y.q.id)} (${esc(codeWhere(y))})`).join("; ")}. Nếu sửa, thầy cô sửa cả các bản này.</p>`;
+ if(show){const q=Object.assign({},x.q),g=q.group?(x.o?((vipExams.find(v=>"lib:"+v.id===x.sk)||{}).groups||{})[x.o.group]:allG()[q.group]):"";delete q.group;
+  h+=(g?`<div class="gstem" style="margin-top:8px">${g}</div>`:"")+`<div style="margin-top:8px">${qHTML(q,q.type==="tl"?fmtNum(q.key):q.key,{label:"Câu",reveal:true})}</div>`}
+ else h+=`<div style="margin-top:4px">${x.q.stem}</div>`;
+ d.innerHTML=h+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="chip" data-cfix="${esc(id)}">Sửa câu này</button>${open?"":`<button class="chip" data-cview="${esc(id)}" aria-expanded="${show}">${show?"Thu gọn":"Xem đáp án và lời giải"}</button>`}</div></div>`;
+ return d}
+$("blist").addEventListener("click",e=>{const b=e.target.closest("[data-cview]");if(!b)return;const id=b.dataset.cview,A=bankAll({hiddenToo:true}).items,x=A.find(y=>y.q.id===id);if(!x)return;
+ bOpenQ.has(id)?bOpenQ.delete(id):bOpenQ.add(id);const r=bankRow(x,A,false);b.closest(".bitem").replaceWith(r);math(r);r.querySelector("[data-cview]").focus()});
 $("bSrc").addEventListener("change",e=>{bSrc=e.target.value;bShow=40;drawBank()});
 $("bTopic").addEventListener("change",e=>{bTopic=e.target.value;bShow=40;drawBank()});
-$("bSearch").addEventListener("input",e=>{bQ=e.target.value.trim().toLowerCase();bShow=40;drawBank()});
+$("bSearch").addEventListener("input",e=>{bQ=e.target.value.trim().toLowerCase();bShow=40;clearTimeout(drawBank.t);drawBank.t=setTimeout(()=>{if(cur==="bank")drawBank()},200)});
 /* ===== Mã số câu hỏi: meta/codes {n, map:{khóa câu: số}}. Số đã cấp không đổi và không dùng lại. ===== */
 let codes={n:0,map:{}},codesFull=false,codeBusy=false,codeErr="";
 const codeKey=id=>String(id).replace(/^mx:/,"");
 const codeFmt=n=>n?String(n).padStart(4,"0"):"";
 const codeOf=id=>codeFmt(codes.map[codeKey(id)]);
-function watchCodes(){acc.db.doc("meta/codes").onSnapshot(s=>{const d=s.exists?s.data():{};codes={n:+d.n||0,map:d.map||{}};codesFull=!s.metadata.fromCache;if(cur==="bank")drawBank();if(cur==="admin")drawAdmin()},()=>{})}
+function watchCodes(){acc.db.doc("meta/codes").onSnapshot(s=>{const d=s.exists?s.data():{};codes={n:+d.n||0,map:d.map||{}};codesFull=!s.metadata.fromCache;if(cur==="bank")drawBank();if(cur==="matrix")drawMatrix();if(cur==="admin")drawAdmin()},()=>{})}
 /* Thứ tự cấp số: câu cài sẵn, câu thầy cô thêm, rồi từng đề theo tên */
 function codeMissing(map){
  const B=bankAll({hiddenToo:true}).items,rank=x=>x.sk==="base"?0:x.sk==="gv"?1:2;
@@ -1639,29 +1658,14 @@ async function syncCodes(){
  try{await acc.db.runTransaction(async t=>{const s=await t.get(ref),d=s.exists?s.data():{},map=Object.assign({},d.map);let n=+d.n||0;
    const need=codeMissing(map);if(!need.length)return;need.forEach(k=>map[k]=++n);t.set(ref,{n,map})})}
  catch(e){codeErr="Chưa cấp được mã số: "+((e&&e.message)||"lỗi không rõ")+". Thầy cô tải lại trang để thử lại."}
- codeBusy=false;if(codeErr&&cur==="admin")$("qcInfo").textContent=codeErr}
+ codeBusy=false;if(codeErr&&cur==="bank")drawBank()}
 /* Sửa một câu: câu trong đề thì mở đề đó, câu ngân hàng thì mở riêng câu */
 function openQ(id){
  const x=bankAll({hiddenToo:true}).items.find(y=>y.q.id===id);if(!x||!acc.admin)return;
- const f=()=>{if(cur!=="admin")go("admin");
+ const f=()=>{if(cur!=="bank")go("bank");edPlace("edSlot");
   if(x.o){edOpen(x.sk.slice(4));ed.i=Math.max(0,ed.doc.questions.findIndex(q=>q.id===x.o.id));edDraw()}else edOpenBank(x.q)};
  if(ed&&ed.dirty)ask("Mở câu khác?","Các thay đổi chưa lưu của phần đang sửa sẽ mất.","Mở",f);else f()}
 function codeWhere(x){if(!x.o)return x.src;const v=vipExams.find(v=>"lib:"+v.id===x.sk),i=v?v.questions.findIndex(q=>q.id===x.o.id):-1;return x.src+(i>=0?` · Câu ${i+1}`:"")}
-function codeFind(){
- const t=$("qcIn").value.trim(),info=$("qcInfo"),out=$("qcOut");out.innerHTML="";
- if(!t){info.textContent=codeErr||"";return}
- const B=bankAll({hiddenToo:true}).items,m=t.match(/^(?:mã\s*(?:số)?\s*|#)?(\d{1,6})$/i);let L;
- if(m){L=B.filter(x=>codes.map[x.q.id]===+m[1]);info.textContent=L.length?"":+m[1]>0&&+m[1]<=codes.n?`Mã ${codeFmt(+m[1])} thuộc về một câu đã bị xóa.`:`Không có câu mang mã ${codeFmt(+m[1])||m[1]}.`}
- else{const k=t.toLowerCase(),pl=h=>String(h).replace(/<svg[\s\S]*?<\/svg>|<[^>]*>/g," ").replace(/\s+/g," ").toLowerCase();L=B.filter(x=>pl(x.q.stem).includes(k));info.textContent=L.length?`Có ${L.length} câu khớp${L.length>20?", đang hiện 20 câu đầu":""}.`:"Không tìm thấy câu nào có nội dung này."}
- L.slice(0,20).forEach(x=>{const d=document.createElement("div");d.className="card";d.style.cssText="background:var(--bg);margin-top:12px";
-  const tw=B.filter(y=>y!==x&&y.k===x.k),q=Object.assign({},x.q),g=q.group?(x.o?((vipExams.find(v=>"lib:"+v.id===x.sk)||{}).groups||{})[x.o.group]:allG()[q.group]):"";delete q.group;
-  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Mã ${codeOf(x.q.id)||"(đang cấp)"}</b> <span class="small">· ${esc(codeWhere(x))}</span></span><button class="btn" data-cfix="${esc(x.q.id)}">Sửa câu này</button></div>`+
-   (tw.length?`<p class="small" style="margin-top:6px"><b>Câu này còn bản trùng:</b> ${tw.map(y=>`mã ${codeOf(y.q.id)} (${esc(codeWhere(y))})`).join("; ")}. Nếu sửa, thầy cô sửa cả các bản này.</p>`:"")+
-   (m?(g?`<div class="gstem" style="margin-top:10px">${g}</div>`:"")+`<div style="margin-top:10px">${qHTML(q,q.type==="tl"?fmtNum(q.key):q.key,{label:"Câu",reveal:true})}</div>`:`<p style="margin-top:8px">${cut(q.stem)}</p>`);
-  out.appendChild(d)});
- math(out)}
-$("qcGo").addEventListener("click",codeFind);
-$("qcIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();codeFind()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cfix]");if(b)openQ(b.dataset.cfix)});
 /* ===== Đề VIP ===== */
 const isVip=v=>v.tier!=="free";
